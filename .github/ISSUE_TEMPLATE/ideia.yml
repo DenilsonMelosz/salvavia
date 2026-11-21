@@ -1,0 +1,20 @@
+name: Ideia ou melhoria
+description: Proponha uma mudança no produto
+labels: ["ideia"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qual problema isso resolve, e para quem?
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta
+  - type: checkboxes
+    id: riscos
+    attributes:
+      label: Riscos
+      options:
+        - label: A ideia mexe em privacidade, moderação ou na camada de segurança (vai precisar de registro em docs/decisoes/)

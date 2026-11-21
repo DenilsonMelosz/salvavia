@@ -1,0 +1,36 @@
+{
+  "name": "@salvavia/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/fraunces": "5.1.1",
+    "@fontsource/ibm-plex-sans": "5.1.1",
+    "@salvavia/shared": "workspace:*",
+    "@salvavia/ui-tokens": "workspace:*",
+    "@tanstack/react-query": "5.69.0",
+    "maplibre-gl": "5.2.0",
+    "pmtiles": "4.3.0",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.13.10",
+    "@types/react": "19.0.10",
+    "@types/react-dom": "19.0.4",
+    "@vitejs/plugin-react": "4.3.4",
+    "autoprefixer": "10.4.21",
+    "postcss": "8.5.3",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.8.2",
+    "vite": "6.2.2",
+    "vite-plugin-pwa": "0.21.1",
+    "vitest": "3.0.9"
+  }
+}

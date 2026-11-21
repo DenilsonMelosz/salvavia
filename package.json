@@ -1,0 +1,33 @@
+{
+  "name": "salvavia",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "workerd"]
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @salvavia/web dev",
+    "dev:auth": "pnpm --filter @salvavia/auth dev",
+    "dev:api": "pnpm --filter @salvavia/api dev",
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "lint": "eslint .",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,css}\"",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "check:prototype": "node scripts/check-prototype.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.22.0",
+    "eslint": "9.22.0",
+    "globals": "16.0.0",
+    "prettier": "3.5.3",
+    "typescript": "5.8.2",
+    "typescript-eslint": "8.26.1",
+    "vitest": "3.0.9"
+  }
+}

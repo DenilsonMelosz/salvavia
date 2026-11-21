@@ -1,0 +1,7 @@
+# Copie para .dev.vars localmente (nunca commite .dev.vars)
+EMAIL_KEY="dev-email-hmac-secret-change-in-prod"
+LINK_KEY="dev-link-hmac-secret-change-in-prod"
+JWT_PRIVATE_JWK=""
+LEGAL_LOG_PUBLIC_JWK=""
+TURNSTILE_SECRET_KEY=""
+EMAIL_API_KEY=""

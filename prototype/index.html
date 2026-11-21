@@ -1,0 +1,2270 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- v2: votos e credibilidade nas respostas, denúncia de resposta, exclusão de conta (LGPD), CEP opcional em nova pergunta -->
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SalvaVia — Protótipo interativo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12312B; --ink-2:#1B4136; --ink-3:#2E5A4C;
+    --accent:#B7791F; --accent-bg:#FBF1E1; --accent-ink:#8A6A34;
+    --bg:#F6F3EC; --card:#FFFFFF; --border:#E4DFD3; --muted:#8A8474; --text:#2A2822;
+    --blue:#2B6CB0; --blue-bg:#E7EFF8; --blue-ink:#3F638A;
+    --purple:#6B5CA5; --purple-bg:#EFEBF7;
+    --gray:#8A8474;
+    --terra:#9B4A2E;
+    --green:#4A7C63;
+    --maroon:#7A3B3B; --maroon-bg:#F7EDE8; --maroon-ink:#5E2F2F;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#E9E4D6;font-family:'IBM Plex Sans',sans-serif;color:var(--text)}
+  .serif{font-family:'Fraunces',serif}
+  button{cursor:pointer;font-family:inherit}
+  input,textarea{font-family:inherit}
+  a{color:inherit}
+
+  #shell{max-width:1360px;margin:0 auto;padding:20px 16px 60px}
+  #topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+  #topbar .brand{display:flex;align-items:center;gap:10px}
+  #topbar .brand .logo{width:26px;height:26px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center}
+  #topbar h1{font-size:17px;margin:0;font-weight:600}
+  #topbar .sub{font-size:12px;color:var(--muted)}
+  #toggle{display:flex;background:#fff;border:1px solid var(--border);border-radius:10px;padding:4px;gap:4px}
+  #toggle button{border:none;background:transparent;padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;color:var(--muted)}
+  #toggle button.active{background:var(--ink);color:#fff}
+  #reset{border:1px solid var(--border);background:#fff;color:var(--muted);font-size:12px;padding:8px 14px;border-radius:8px}
+
+  /* ---------- DESKTOP VIEW ---------- */
+  #desktop{display:none;position:relative;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 10px 34px rgba(20,18,15,0.12)}
+  #desktop.show{display:block}
+  .dtop{height:64px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:var(--ink)}
+  .dtop .b{display:flex;align-items:center;gap:10px}
+  .dtop .b .logo{width:26px;height:26px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center}
+  .dtop .b span.name{font-family:'Fraunces',serif;font-weight:600;font-size:19px;color:#fff}
+  .dtop .b span.city{font-size:11px;color:#C9E3D6;padding:3px 9px;border:1px solid var(--ink-3);border-radius:999px}
+  .dtabs{display:flex;gap:4px;background:var(--ink-2);border-radius:9px;padding:3px;margin-left:18px}
+  .dtabs button{border:none;background:transparent;color:#C9E3D6;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:6px}
+  .dtabs button.active{background:var(--accent);color:var(--ink)}
+  .dtop .r{display:flex;align-items:center;gap:14px}
+  .dtop .r .stat{font-size:11px;color:#9FC7B7}
+  .dtop button.report{background:var(--accent);color:var(--ink);border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:700}
+  .davatar{width:32px;height:32px;border-radius:50%;background:var(--ink-2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;border:1px solid var(--ink-3)}
+
+  .dbody{display:flex;height:640px}
+  .dside{width:246px;flex-shrink:0;border-right:1px solid var(--border);padding:20px;overflow-y:auto}
+  .dside .lbl{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .layerrow{display:flex;align-items:center;gap:9px;font-size:13px;padding:8px 8px;border-radius:8px;cursor:pointer;margin-bottom:2px}
+  .layerrow .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .layerrow .count{margin-left:auto;font-size:10.5px;color:var(--muted)}
+  .divider{height:1px;background:var(--border);margin:18px 0}
+  .periodrow{display:flex;gap:6px}
+  .periodrow button{flex:1;padding:7px 0;border-radius:7px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:12px}
+  .periodrow button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  .dmap{flex-grow:1;position:relative;background:#ECE4D3;overflow:hidden}
+  .dmap svg{display:block}
+  .maplegend{position:absolute;left:20px;bottom:20px;background:#fff;border-radius:10px;padding:12px 15px;box-shadow:0 2px 10px rgba(20,18,15,.1);font-size:11.5px}
+  .maplegend .row{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+  .maplegend .sw{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+  .dright{width:300px;flex-shrink:0;border-left:1px solid var(--border);padding:20px;overflow-y:auto}
+  .region{font-family:'Fraunces',serif;font-size:18px;color:var(--ink);margin:5px 0 14px}
+  .metric{flex:1;border-radius:10px;padding:11px}
+  .repcard{border:1px solid var(--border);border-radius:10px;padding:11px;margin-bottom:9px}
+  .badge{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:5px}
+  .routebtn{display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:11px 13px;border-radius:8px;font-size:12.5px;margin-bottom:7px;border:1px solid var(--border);background:#fff;color:var(--text)}
+  .routebtn.active{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+
+  /* desktop feed panel */
+  .dfeed{flex-grow:1;overflow-y:auto;padding:26px 32px;background:var(--bg)}
+  .dfeed-inner{max-width:640px;margin:0 auto}
+  .qcard{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}
+  .qcard .loc{font-size:11.5px;font-weight:600;color:var(--accent-ink);margin-bottom:5px;display:flex;align-items:center;gap:5px}
+  .qcard .qtext{font-size:14px;color:var(--text);line-height:1.5;margin-bottom:8px}
+  .qcard .meta{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+  .qanswers{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:none}
+  .qanswers.open{display:block}
+  .abub{background:var(--bg);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px;line-height:1.5}
+  .abub .atime{font-size:10.5px;color:var(--muted);margin-top:4px}
+
+  /* ---------- MOBILE VIEW ---------- */
+  #mobilewrap{display:flex;justify-content:center}
+  #mobilewrap.show{display:flex}
+  #mobilewrap:not(.show){display:none}
+  #phone{width:390px;height:844px;border-radius:40px;background:#000;padding:12px;box-shadow:0 20px 50px rgba(20,18,15,.28)}
+  #screen{width:100%;height:100%;border-radius:30px;overflow:hidden;background:#fff;position:relative;display:flex;flex-direction:column}
+  #view{flex-grow:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
+
+  .mtop{flex-shrink:0;padding:16px 18px 12px;background:var(--ink);display:flex;align-items:center;gap:12px}
+  .mtop a.back{color:#fff;text-decoration:none;font-size:17px}
+  .mtop .t{font-family:'Fraunces',serif;font-size:18px;font-weight:600;color:#fff}
+  .navbar{flex-shrink:0;height:66px;background:#fff;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around}
+  .navbtn{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted);background:none;border:none}
+  .navbtn.active{color:var(--ink);font-weight:600}
+  .navbtn .ic{width:19px;height:19px;border-radius:5px;border:1.5px solid currentColor}
+  .navbtn.active .ic{background:var(--ink);border-color:var(--ink)}
+  .fab{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;font-size:24px;font-weight:600;border:none;margin-top:-22px;box-shadow:0 4px 10px rgba(183,121,31,.35)}
+
+  .chip{flex-shrink:0;padding:6px 13px;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:12px;font-weight:600;color:var(--text)}
+  .chip.active{border-color:var(--accent);background:var(--accent);color:#fff}
+
+  .catbtn{display:flex;flex-direction:column;align-items:center;gap:7px;padding:15px 6px;border-radius:12px;border:1px solid var(--border);background:#FBFAF6;font-size:11px}
+  .catbtn.selected{border:1.5px solid var(--accent);background:var(--accent-bg);font-weight:600}
+  .sevbtn{flex:1;padding:9px 0;border-radius:8px;border:1px solid var(--border);background:#fff;font-size:13px;color:var(--text)}
+  .sev2{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;line-height:1.2}
+  .sev2 b{font-size:13px;font-weight:600}.sev2 small{font-size:10px;color:var(--muted);font-weight:400;text-align:center}
+  .sev2.selected small{color:var(--ink)}
+  .rfcat{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--ink);background:var(--bg);border-radius:999px;padding:5px 11px 5px 9px;margin-bottom:14px}
+  .rfcat .dot{width:9px;height:9px;border-radius:50%}
+  .rflbl{display:block;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .rflbl .hint,.rflbl .req{text-transform:none;letter-spacing:0;font-weight:400}
+  .rflbl .req{color:var(--accent-ink)}
+  .rftypes{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:18px}
+  .rftype{padding:10px 10px;border-radius:10px;border:1px solid var(--border);background:#FBFAF6;font-size:12.5px;color:var(--text);text-align:left;line-height:1.3}
+  .rftype.on{border:1.5px solid var(--ink);background:var(--ink);color:#fff;font-weight:600}
+  .rfopts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+  .ochip{padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:12px;color:var(--text)}
+  .ochip.on{border-color:var(--accent);background:var(--accent);color:var(--ink);font-weight:600}
+  .rfalert{font-size:11.5px;line-height:1.45;color:var(--maroon-ink);background:var(--maroon-bg);border-radius:9px;padding:9px 11px;margin-bottom:8px}
+  .rfloc{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#57534A;margin-top:4px}
+  .rfloc svg{flex-shrink:0}
+  .rtags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+  .rtag{font-size:10.5px;padding:2px 8px;border-radius:999px;background:var(--bg);color:#57534A}
+  .rtag.sev-alta{background:var(--maroon-bg);color:var(--maroon-ink);font-weight:600}
+  .rtag.sev-media{background:#FBF1E1;color:#7A5A22;font-weight:600}
+  .rtag.sev-baixa{background:var(--accent-bg);color:var(--accent-ink);font-weight:600}
+  .modcount{display:inline-block;min-width:17px;padding:0 5px;border-radius:9px;background:var(--terra,#9B4A2E);color:#fff;font-size:10.5px;line-height:17px;margin-left:3px}
+  .modcard{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+  .modbtn{padding:7px 11px;border-radius:7px;border:1px solid var(--border);background:#fff;font-size:12px;font-weight:600;color:var(--ink)}
+  .modbtn.danger{color:var(--maroon-ink);border-color:#E3CFC8}
+  .modtile{flex:1 1 170px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:13px 16px}
+  .modtile .k{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .modtile .v{font-size:25px;margin-top:3px;font-variant-numeric:tabular-nums}.modtile .s{font-size:11.5px;color:var(--muted)}
+  .modrules{font-size:12px;color:#57534A;line-height:1.55;background:var(--bg);border-radius:10px;padding:12px 16px;margin-top:6px}
+  .modrules ul{margin:6px 0 0 18px;padding:0}
+  .privbox{background:var(--bg);border-radius:10px;padding:12px;font-size:11.5px;color:#57534A;line-height:1.5}
+  .privbox b{color:var(--ink)}
+  .rvtag{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:#FBF1E1;color:#7A5A22;margin-bottom:6px}
+  .sevbtn.selected{border:1.5px solid var(--accent);background:var(--accent);color:var(--ink);font-weight:700}
+
+  .field{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid #D8D2C2;font-size:14px;background:#FBFAF6}
+  .lbl2{font-size:12px;font-weight:600;color:#57534A;display:block;margin-bottom:6px}
+
+  .toast{position:absolute;left:16px;right:16px;bottom:88px;background:var(--ink);color:#fff;padding:13px 16px;border-radius:12px;font-size:13px;box-shadow:0 8px 20px rgba(20,18,15,.3);opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;z-index:40}
+  .toast.show{opacity:1;transform:translateY(0)}
+
+  .notif{position:absolute;left:12px;right:12px;top:8px;background:#fff;border-radius:16px;box-shadow:0 12px 30px rgba(20,18,15,.28);padding:13px;display:flex;gap:11px;align-items:flex-start;z-index:50;transform:translateY(-140%);transition:transform .35s ease;cursor:pointer}
+  .notif.show{transform:translateY(0)}
+  .dim{position:absolute;inset:0;background:var(--ink);opacity:0;transition:opacity .35s;pointer-events:none;z-index:30}
+  .dim.show{opacity:.18}
+
+  /* modal (used by desktop report + desktop new question) */
+  #modalOverlay{position:absolute;inset:0;background:rgba(18,49,43,0.45);display:none;align-items:center;justify-content:center;z-index:100}
+  #modalOverlay.show{display:flex}
+  #modalBox{width:440px;max-height:min(680px,92%);background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(20,18,15,.3)}
+  #modalBody{flex-grow:1;overflow-y:auto;padding:20px}
+  #modalFooter{flex-shrink:0;padding:14px 20px 18px;border-top:1px solid var(--border)}
+
+  .credtag{font-size:10px;font-weight:700;letter-spacing:.02em;padding:2px 7px;border-radius:999px}
+  .actions{display:flex;align-items:center;gap:8px;margin-top:9px}
+  .vbtn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:#fff;color:#57534A;font-size:12px;font-weight:600}
+  .vbtn.on-up{background:#E3F0E8;border-color:#A9CDB8;color:#2F5F47}
+  .vbtn.on-down{background:#F6E7E1;border-color:#E3B9A8;color:var(--terra)}
+  .rbtn{margin-left:auto;border:none;background:none;color:var(--muted);font-size:11.5px;text-decoration:underline;padding:4px 2px}
+  .reasonbtn{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:#FBFAF6;font-size:13px;color:var(--text);margin-bottom:8px}
+  .reasonbtn.selected{border:1.5px solid var(--accent);background:var(--accent-bg);font-weight:600}
+  #sheetOverlay{position:absolute;inset:0;background:rgba(18,49,43,.45);display:none;align-items:flex-end;z-index:80}
+  #sheetOverlay.show{display:flex}
+  #sheetBox{width:100%;max-height:82%;overflow-y:auto;background:#fff;border-radius:20px 20px 0 0;padding:14px 18px 18px}
+  .acctmenu{position:absolute;right:0;top:42px;width:230px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 30px rgba(20,18,15,.2);padding:6px;display:none;z-index:90}
+  .acctmenu.show{display:block}
+  .acctmenu button{display:block;width:100%;text-align:left;border:none;background:none;padding:10px 12px;border-radius:8px;font-size:13px;color:var(--text)}
+  .acctmenu button:hover{background:var(--bg)}
+  .acctmenu button.danger{color:var(--terra)}
+  .rowbtn{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;border:none;background:#fff;font-size:14px;color:var(--text);text-align:left}
+  .rowbtn+.rowbtn{border-top:1px solid var(--border)}
+  .rowbtn.danger{color:var(--terra)}
+  .cepstatus{font-size:11.5px;color:var(--muted);margin:6px 0 16px;min-height:16px;line-height:1.4}
+  /* Leaflet 1.9.4 (BSD-2) */
+  /* required styles */.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-pane > svg,.leaflet-pane > canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer {	position: absolute;	left: 0;	top: 0;	}.leaflet-container {	overflow: hidden;	}.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow {	-webkit-user-select: none;	   -moz-user-select: none;	        user-select: none;	  -webkit-user-drag: none;	}/* Prevents IE11 from highlighting tiles in blue */.leaflet-tile::selection {	background: transparent;}/* Safari renders non-retina tile on retina better with this, but Chrome is worse */.leaflet-safari .leaflet-tile {	image-rendering: -webkit-optimize-contrast;	}/* hack that prevents hw layers "stretching" when loading new tiles */.leaflet-safari .leaflet-tile-container {	width: 1600px;	height: 1600px;	-webkit-transform-origin: 0 0;	}.leaflet-marker-icon,.leaflet-marker-shadow {	display: block;	}/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x *//* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */.leaflet-container .leaflet-overlay-pane svg {	max-width: none !important;	max-height: none !important;	}.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-shadow-pane img,.leaflet-container .leaflet-tile-pane img,.leaflet-container img.leaflet-image-layer,.leaflet-container .leaflet-tile {	max-width: none !important;	max-height: none !important;	width: auto;	padding: 0;	}.leaflet-container img.leaflet-tile {	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */	mix-blend-mode: plus-lighter;}.leaflet-container.leaflet-touch-zoom {	-ms-touch-action: pan-x pan-y;	touch-action: pan-x pan-y;	}.leaflet-container.leaflet-touch-drag {	-ms-touch-action: pinch-zoom;	/* Fallback for FF which doesn't support pinch-zoom */	touch-action: none;	touch-action: pinch-zoom;}.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {	-ms-touch-action: none;	touch-action: none;}.leaflet-container {	-webkit-tap-highlight-color: transparent;}.leaflet-container a {	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);}.leaflet-tile {	filter: inherit;	visibility: hidden;	}.leaflet-tile-loaded {	visibility: inherit;	}.leaflet-zoom-box {	width: 0;	height: 0;	-moz-box-sizing: border-box;	     box-sizing: border-box;	z-index: 800;	}/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */.leaflet-overlay-pane svg {	-moz-user-select: none;	}.leaflet-pane         { z-index: 400; }.leaflet-tile-pane    { z-index: 200; }.leaflet-overlay-pane { z-index: 400; }.leaflet-shadow-pane  { z-index: 500; }.leaflet-marker-pane  { z-index: 600; }.leaflet-tooltip-pane   { z-index: 650; }.leaflet-popup-pane   { z-index: 700; }.leaflet-map-pane canvas { z-index: 100; }.leaflet-map-pane svg    { z-index: 200; }.leaflet-vml-shape {	width: 1px;	height: 1px;	}.lvml {	behavior: url(#default#VML);	display: inline-block;	position: absolute;	}/* control positioning */.leaflet-control {	position: relative;	z-index: 800;	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */	pointer-events: auto;	}.leaflet-top,.leaflet-bottom {	position: absolute;	z-index: 1000;	pointer-events: none;	}.leaflet-top {	top: 0;	}.leaflet-right {	right: 0;	}.leaflet-bottom {	bottom: 0;	}.leaflet-left {	left: 0;	}.leaflet-control {	float: left;	clear: both;	}.leaflet-right .leaflet-control {	float: right;	}.leaflet-top .leaflet-control {	margin-top: 10px;	}.leaflet-bottom .leaflet-control {	margin-bottom: 10px;	}.leaflet-left .leaflet-control {	margin-left: 10px;	}.leaflet-right .leaflet-control {	margin-right: 10px;	}/* zoom and fade animations */.leaflet-fade-anim .leaflet-popup {	opacity: 0;	-webkit-transition: opacity 0.2s linear;	   -moz-transition: opacity 0.2s linear;	        transition: opacity 0.2s linear;	}.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {	opacity: 1;	}.leaflet-zoom-animated {	-webkit-transform-origin: 0 0;	    -ms-transform-origin: 0 0;	        transform-origin: 0 0;	}svg.leaflet-zoom-animated {	will-change: transform;}.leaflet-zoom-anim .leaflet-zoom-animated {	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);	}.leaflet-zoom-anim .leaflet-tile,.leaflet-pan-anim .leaflet-tile {	-webkit-transition: none;	   -moz-transition: none;	        transition: none;	}.leaflet-zoom-anim .leaflet-zoom-hide {	visibility: hidden;	}/* cursors */.leaflet-interactive {	cursor: pointer;	}.leaflet-grab {	cursor: -webkit-grab;	cursor:    -moz-grab;	cursor:         grab;	}.leaflet-crosshair,.leaflet-crosshair .leaflet-interactive {	cursor: crosshair;	}.leaflet-popup-pane,.leaflet-control {	cursor: auto;	}.leaflet-dragging .leaflet-grab,.leaflet-dragging .leaflet-grab .leaflet-interactive,.leaflet-dragging .leaflet-marker-draggable {	cursor: move;	cursor: -webkit-grabbing;	cursor:    -moz-grabbing;	cursor:         grabbing;	}/* marker & overlays interactivity */.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-image-layer,.leaflet-pane > svg path,.leaflet-tile-container {	pointer-events: none;	}.leaflet-marker-icon.leaflet-interactive,.leaflet-image-layer.leaflet-interactive,.leaflet-pane > svg path.leaflet-interactive,svg.leaflet-image-layer.leaflet-interactive path {	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */	pointer-events: auto;	}/* visual tweaks */.leaflet-container {	background: #ddd;	outline-offset: 1px;	}.leaflet-container a {	color: #0078A8;	}.leaflet-zoom-box {	border: 2px dotted #38f;	background: rgba(255,255,255,0.5);	}/* general typography */.leaflet-container {	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;	font-size: 12px;	font-size: 0.75rem;	line-height: 1.5;	}/* general toolbar styles */.leaflet-bar {	box-shadow: 0 1px 5px rgba(0,0,0,0.65);	border-radius: 4px;	}.leaflet-bar a {	background-color: #fff;	border-bottom: 1px solid #ccc;	width: 26px;	height: 26px;	line-height: 26px;	display: block;	text-align: center;	text-decoration: none;	color: black;	}.leaflet-bar a,.leaflet-control-layers-toggle {	background-position: 50% 50%;	background-repeat: no-repeat;	display: block;	}.leaflet-bar a:hover,.leaflet-bar a:focus {	background-color: #f4f4f4;	}.leaflet-bar a:first-child {	border-top-left-radius: 4px;	border-top-right-radius: 4px;	}.leaflet-bar a:last-child {	border-bottom-left-radius: 4px;	border-bottom-right-radius: 4px;	border-bottom: none;	}.leaflet-bar a.leaflet-disabled {	cursor: default;	background-color: #f4f4f4;	color: #bbb;	}.leaflet-touch .leaflet-bar a {	width: 30px;	height: 30px;	line-height: 30px;	}.leaflet-touch .leaflet-bar a:first-child {	border-top-left-radius: 2px;	border-top-right-radius: 2px;	}.leaflet-touch .leaflet-bar a:last-child {	border-bottom-left-radius: 2px;	border-bottom-right-radius: 2px;	}/* zoom control */.leaflet-control-zoom-in,.leaflet-control-zoom-out {	font: bold 18px 'Lucida Console', Monaco, monospace;	text-indent: 1px;	}.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {	font-size: 22px;	}/* layers control */.leaflet-control-layers {	box-shadow: 0 1px 5px rgba(0,0,0,0.4);	background: #fff;	border-radius: 5px;	}.leaflet-control-layers-toggle {		width: 36px;	height: 36px;	}.leaflet-retina .leaflet-control-layers-toggle {		background-size: 26px 26px;	}.leaflet-touch .leaflet-control-layers-toggle {	width: 44px;	height: 44px;	}.leaflet-control-layers .leaflet-control-layers-list,.leaflet-control-layers-expanded .leaflet-control-layers-toggle {	display: none;	}.leaflet-control-layers-expanded .leaflet-control-layers-list {	display: block;	position: relative;	}.leaflet-control-layers-expanded {	padding: 6px 10px 6px 6px;	color: #333;	background: #fff;	}.leaflet-control-layers-scrollbar {	overflow-y: scroll;	overflow-x: hidden;	padding-right: 5px;	}.leaflet-control-layers-selector {	margin-top: 2px;	position: relative;	top: 1px;	}.leaflet-control-layers label {	display: block;	font-size: 13px;	font-size: 1.08333em;	}.leaflet-control-layers-separator {	height: 0;	border-top: 1px solid #ddd;	margin: 5px -10px 5px -6px;	}/* Default icon URLs */.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */		}/* attribution and scale controls */.leaflet-container .leaflet-control-attribution {	background: #fff;	background: rgba(255, 255, 255, 0.8);	margin: 0;	}.leaflet-control-attribution,.leaflet-control-scale-line {	padding: 0 5px;	color: #333;	line-height: 1.4;	}.leaflet-control-attribution a {	text-decoration: none;	}.leaflet-control-attribution a:hover,.leaflet-control-attribution a:focus {	text-decoration: underline;	}.leaflet-attribution-flag {	display: inline !important;	vertical-align: baseline !important;	width: 1em;	height: 0.6669em;	}.leaflet-left .leaflet-control-scale {	margin-left: 5px;	}.leaflet-bottom .leaflet-control-scale {	margin-bottom: 5px;	}.leaflet-control-scale-line {	border: 2px solid #777;	border-top: none;	line-height: 1.1;	padding: 2px 5px 1px;	white-space: nowrap;	-moz-box-sizing: border-box;	     box-sizing: border-box;	background: rgba(255, 255, 255, 0.8);	text-shadow: 1px 1px #fff;	}.leaflet-control-scale-line:not(:first-child) {	border-top: 2px solid #777;	border-bottom: none;	margin-top: -2px;	}.leaflet-control-scale-line:not(:first-child):not(:last-child) {	border-bottom: 2px solid #777;	}.leaflet-touch .leaflet-control-attribution,.leaflet-touch .leaflet-control-layers,.leaflet-touch .leaflet-bar {	box-shadow: none;	}.leaflet-touch .leaflet-control-layers,.leaflet-touch .leaflet-bar {	border: 2px solid rgba(0,0,0,0.2);	background-clip: padding-box;	}/* popup */.leaflet-popup {	position: absolute;	text-align: center;	margin-bottom: 20px;	}.leaflet-popup-content-wrapper {	padding: 1px;	text-align: left;	border-radius: 12px;	}.leaflet-popup-content {	margin: 13px 24px 13px 20px;	line-height: 1.3;	font-size: 13px;	font-size: 1.08333em;	min-height: 1px;	}.leaflet-popup-content p {	margin: 17px 0;	margin: 1.3em 0;	}.leaflet-popup-tip-container {	width: 40px;	height: 20px;	position: absolute;	left: 50%;	margin-top: -1px;	margin-left: -20px;	overflow: hidden;	pointer-events: none;	}.leaflet-popup-tip {	width: 17px;	height: 17px;	padding: 1px;	margin: -10px auto 0;	pointer-events: auto;	-webkit-transform: rotate(45deg);	   -moz-transform: rotate(45deg);	    -ms-transform: rotate(45deg);	        transform: rotate(45deg);	}.leaflet-popup-content-wrapper,.leaflet-popup-tip {	background: white;	color: #333;	box-shadow: 0 3px 14px rgba(0,0,0,0.4);	}.leaflet-container a.leaflet-popup-close-button {	position: absolute;	top: 0;	right: 0;	border: none;	text-align: center;	width: 24px;	height: 24px;	font: 16px/24px Tahoma, Verdana, sans-serif;	color: #757575;	text-decoration: none;	background: transparent;	}.leaflet-container a.leaflet-popup-close-button:hover,.leaflet-container a.leaflet-popup-close-button:focus {	color: #585858;	}.leaflet-popup-scrolled {	overflow: auto;	}.leaflet-oldie .leaflet-popup-content-wrapper {	-ms-zoom: 1;	}.leaflet-oldie .leaflet-popup-tip {	width: 24px;	margin: 0 auto;	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);	}.leaflet-oldie .leaflet-control-zoom,.leaflet-oldie .leaflet-control-layers,.leaflet-oldie .leaflet-popup-content-wrapper,.leaflet-oldie .leaflet-popup-tip {	border: 1px solid #999;	}/* div icon */.leaflet-div-icon {	background: #fff;	border: 1px solid #666;	}/* Tooltip *//* Base styles for the element that has a tooltip */.leaflet-tooltip {	position: absolute;	padding: 6px;	background-color: #fff;	border: 1px solid #fff;	border-radius: 3px;	color: #222;	white-space: nowrap;	-webkit-user-select: none;	-moz-user-select: none;	-ms-user-select: none;	user-select: none;	pointer-events: none;	box-shadow: 0 1px 3px rgba(0,0,0,0.4);	}.leaflet-tooltip.leaflet-interactive {	cursor: pointer;	pointer-events: auto;	}.leaflet-tooltip-top:before,.leaflet-tooltip-bottom:before,.leaflet-tooltip-left:before,.leaflet-tooltip-right:before {	position: absolute;	pointer-events: none;	border: 6px solid transparent;	background: transparent;	content: "";	}/* Directions */.leaflet-tooltip-bottom {	margin-top: 6px;}.leaflet-tooltip-top {	margin-top: -6px;}.leaflet-tooltip-bottom:before,.leaflet-tooltip-top:before {	left: 50%;	margin-left: -6px;	}.leaflet-tooltip-top:before {	bottom: 0;	margin-bottom: -12px;	border-top-color: #fff;	}.leaflet-tooltip-bottom:before {	top: 0;	margin-top: -12px;	margin-left: -6px;	border-bottom-color: #fff;	}.leaflet-tooltip-left {	margin-left: -6px;}.leaflet-tooltip-right {	margin-left: 6px;}.leaflet-tooltip-left:before,.leaflet-tooltip-right:before {	top: 50%;	margin-top: -6px;	}.leaflet-tooltip-left:before {	right: 0;	margin-right: -12px;	border-left-color: #fff;	}.leaflet-tooltip-right:before {	left: 0;	margin-left: -12px;	border-right-color: #fff;	}/* Printing */@media print {	/* Prevent printers from removing background-images of controls. */	.leaflet-control {		-webkit-print-color-adjust: exact;		print-color-adjust: exact;		}	}
+
+  /* ---------- MAPA ---------- */
+  .maplibregl-map{font:12px/20px 'IBM Plex Sans',sans-serif;overflow:hidden;position:relative;-webkit-tap-highlight-color:transparent}
+  .maplibregl-canvas{left:0;position:absolute;top:0}
+  .mapwrap{position:relative;z-index:0;isolation:isolate;overflow:hidden}
+  .leaflet-container{font-family:'IBM Plex Sans',sans-serif;background:#ECE4D3;font-size:12px}
+  .leaflet-container.mode-offline{background:#EEE8D8}
+  .leaflet-container.picking,.leaflet-container.picking .leaflet-interactive{cursor:crosshair}
+  .svpin{background:none;border:none}
+  .mapstat{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:900;background:rgba(255,255,255,.94);border-radius:999px;padding:3px 10px;font-size:10.5px;color:#6E6858;pointer-events:none;white-space:nowrap}
+  .mapstat:empty{display:none}
+  .plabel span{position:absolute;transform:translate(-50%,6px);white-space:nowrap;font-size:10.5px;font-weight:600;color:#6E6858;text-shadow:0 0 3px #EEE8D8,0 0 3px #EEE8D8,0 0 3px #EEE8D8}
+  .plabel span::before{content:'';position:absolute;left:50%;top:-8px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#A79E86}
+  .leaflet-popup-content-wrapper{border-radius:12px;box-shadow:0 8px 24px rgba(20,18,15,.25)}
+  .leaflet-popup-content{margin:12px 14px;font-size:12.5px;line-height:1.45;color:var(--text)}
+  .pbtn{width:100%;padding:9px 0;border-radius:8px;border:none;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600}
+  .recenter{position:absolute;right:12px;bottom:28px;z-index:900;width:38px;height:38px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(20,18,15,.18);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+  .pickbar{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 18px 0;background:var(--accent-bg);color:#7A5A22;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:600}
+  .pickbar button{border:none;background:none;color:#7A5A22;text-decoration:underline;font-size:12px;font-weight:600}
+  .seg{display:flex;background:var(--bg);border-radius:9px;padding:3px;gap:3px}
+  .seg button{flex:1;border:none;background:transparent;padding:7px 0;border-radius:7px;font-size:12px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,18,15,.12)}
+  .mtopbtn{margin-left:auto;background:var(--accent);color:var(--ink);border:none;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700}
+  .linkbtn{background:none;border:none;padding:0;color:var(--accent-ink);font-size:12px;font-weight:600;text-decoration:underline;text-align:left}
+  .dtop .sbox{flex-grow:1;max-width:340px;margin:0 24px;position:relative}
+  .dtop .sbox input{width:100%;padding:9px 14px;border-radius:999px;border:none;background:var(--ink-2);color:#fff;font-size:13px}
+  .sres{position:absolute;left:0;right:0;top:44px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 30px rgba(20,18,15,.2);padding:6px;display:none;z-index:2000}
+  .sres.show{display:block}
+  .srow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .srow button{border:none;background:none;font-size:13px;color:var(--text);padding:9px 10px;border-radius:8px;text-align:left}
+  .srow .sname{flex-grow:1}
+  .srow .sname:hover{background:var(--bg)}
+  .srow .shere{font-size:11.5px;font-weight:600;color:var(--accent-ink);text-decoration:underline;white-space:nowrap}
+  .locpill{position:absolute;left:12px;top:12px;z-index:900;background:#fff;border-radius:999px;box-shadow:0 2px 10px rgba(20,18,15,.18);padding:6px 6px 6px 14px;font-size:12px;display:flex;align-items:center;gap:10px}
+  .locpill button{border:none;background:var(--ink);color:#fff;border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:600}
+  .dmap{z-index:0;isolation:isolate}
+  .dmap .maplegend{z-index:900}
+  .dmap .mapstat{top:auto;bottom:12px}
+  ::-webkit-scrollbar{width:0;height:0}
+</style>
+</head>
+<body>
+<div id="shell">
+
+  <div id="topbar">
+    <div class="brand">
+      <div class="logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2 L21 7.5 V16.5 L12 22 L3 16.5 V7.5 Z" stroke="#12312B" stroke-width="2" stroke-linejoin="round"/></svg></div>
+      <div>
+        <h1>SalvaVia — protótipo interativo</h1>
+        <div class="sub">Clique nos componentes para navegar de verdade pelo fluxo</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div id="toggle">
+        <button id="btn-mobile" class="active" onclick="setPlatform('mobile')">Mobile</button>
+        <button id="btn-desktop" onclick="setPlatform('desktop')">Desktop</button>
+      </div>
+      <button id="reset" onclick="resetAll()">Reiniciar</button>
+    </div>
+  </div>
+
+  <!-- DESKTOP -->
+  <div id="desktop">
+    <div class="dtop">
+      <div class="b">
+        <div class="logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2 L21 7.5 V16.5 L12 22 L3 16.5 V7.5 Z" stroke="#12312B" stroke-width="2" stroke-linejoin="round"/></svg></div>
+        <span class="name">SalvaVia</span>
+        <span class="city">Salvador, BA</span>
+        <div class="dtabs">
+          <button id="dtab-map" class="active" onclick="setDTab('map')">Mapa</button>
+          <button id="dtab-feed" onclick="setDTab('feed')">Perguntas do bairro</button>
+          <button id="dtab-metrics" onclick="setDTab('metrics')">Métricas</button>
+          <button id="dtab-mod" onclick="setDTab('mod')">Moderação</button>
+        </div>
+      </div>
+      <div class="sbox"><input id="dsearch" autocomplete="off" placeholder="Buscar bairro ou ponto de referência" oninput="dSearchInput()" onfocus="dSearchInput()" onkeydown="if(event.key==='Escape')hideDSearch()"/><div class="sres" id="dsearchres"></div></div>
+      <div class="r">
+        <span class="stat" id="dstat"></span>
+        <button class="report" onclick="openModal('report')">+ Reportar</button>
+        <div style="position:relative">
+          <div class="davatar" style="cursor:pointer" onclick="toggleAcct(event)" title="Minha conta">DS</div>
+          <div class="acctmenu" id="acctMenu">
+            <div style="padding:8px 12px 10px;border-bottom:1px solid var(--border);margin-bottom:4px"><div style="font-size:13px;font-weight:600;color:var(--ink)">Sua conta</div><div style="font-size:11px;color:var(--muted)">Guardião do bairro · 92% · Moderador</div></div>
+            <button onclick="flash('Pedido registrado — você receberá seus dados por e-mail')">Baixar meus dados</button>
+            <button onclick="flash('Você saiu da conta (simulação)')">Sair da conta</button>
+            <button class="danger" onclick="startDelete()">Excluir minha conta</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dbody" id="dbody-map">
+      <div class="dside">
+        <div class="lbl">Camadas ativas</div>
+        <div id="layerlist"></div>
+        <div class="divider"></div>
+        <div class="lbl">Período</div>
+        <div class="periodrow" id="periodrow">
+          <button class="active" data-p="24h">24h</button>
+          <button data-p="7d">7 dias</button>
+          <button data-p="30d">30 dias</button>
+        </div>
+        <div class="divider"></div>
+        <div class="lbl">Fonte do dado</div>
+        <div style="font-size:12.5px;color:#57534A;line-height:1.5">Relatos da comunidade + fontes públicas: chuva do INMET e nível operacional da Codesal, sempre com o nome da fonte. Segurança aparece só como zona de 300 m com 30 min de atraso; atividade suspeita, com 24 h de atraso.</div>
+      </div>
+      <div class="dmap">
+        <div id="dmapcv" style="position:absolute;inset:0"></div><div id="dlocpill" class="locpill"></div>
+        <div class="maplegend">
+          <div style="font-weight:600;margin-bottom:6px">Legenda</div>
+          <div class="row"><span class="sw" style="background:#B7791F"></span>Segurança</div>
+          <div class="row"><span class="sw" style="background:#2B6CB0"></span>Alagamento</div>
+          <div class="row"><span class="sw" style="background:#6B5CA5"></span>Trânsito</div>
+          <div class="row"><span class="sw" style="background:#5F6B7A"></span>Infraestrutura</div>
+          <div class="row"><span class="sw" style="background:#9B4A2E"></span>Ruído</div>
+        </div>
+      </div>
+      <div class="dright">
+        <div class="lbl">Região selecionada</div>
+        <div class="region" id="regionname"></div>
+        <div id="regionpanel"></div>
+        <div class="lbl" style="margin-top:18px">Traçar rota</div>
+        <button class="routebtn" data-route="rapida" onclick="pickRoute('rapida')"><span>Rota mais rápida</span><span>18 min</span></button>
+        <button class="routebtn active" data-route="segura" onclick="pickRoute('segura')"><span>Com menos ocorrências</span><span>23 min</span></button>
+      </div>
+    </div>
+
+    <div class="dfeed" id="dbody-feed" style="display:none">
+      <div class="dfeed-inner">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div>
+            <div class="serif" style="font-size:20px;color:var(--ink)">Perguntas do bairro</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:2px">Quem mora ou passa por uma rua responde quem está pesquisando sobre ela.</div>
+          </div>
+          <button onclick="openModal('feedNew')" style="background:var(--ink);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:13px;font-weight:600;white-space:nowrap">+ Nova pergunta</button>
+        </div>
+        <div id="dfeedlist"></div>
+      </div>
+    </div>
+
+    <div class="dfeed" id="dbody-metrics" style="display:none;max-height:640px">
+      <div class="dfeed-inner" style="max-width:960px" id="dmetrics"></div>
+    </div>
+
+    <div class="dfeed" id="dbody-mod" style="display:none;max-height:640px">
+      <div class="dfeed-inner" style="max-width:960px" id="dmod"></div>
+    </div>
+
+    <div class="toast" id="dflash" style="bottom:24px;left:auto;right:24px;width:340px;z-index:120"></div>
+    <div id="modalOverlay">
+      <div id="modalBox">
+        <div id="modalBody"></div>
+        <div id="modalFooter"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE -->
+  <div id="mobilewrap" class="show">
+    <div id="phone">
+      <div id="screen">
+        <div id="view"></div>
+        <div class="toast" id="flash"></div>
+        <div id="sheetOverlay" onclick="if(event.target===this)closeReport()"><div id="sheetBox"></div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
+<script>
+const layers = [
+  {id:'seguranca', label:'Segurança', color:'#B7791F', count:312, bg:'#FBF1E1'},
+  {id:'alagamento', label:'Alagamento', color:'#2B6CB0', count:96, bg:'#E7EFF8'},
+  {id:'transito', label:'Trânsito', color:'#6B5CA5', count:204, bg:'#EFEBF7'},
+  {id:'infra', label:'Infraestrutura', color:'#8A8474', count:58, bg:null},
+  {id:'ruido', label:'Poluição sonora', color:'#9B4A2E', count:41, bg:null},
+  {id:'transporte', label:'Transporte público', color:'#4A7C63', count:17, bg:null},
+];
+let layerState = {seguranca:true, alagamento:true, transito:true, infra:false, ruido:true, transporte:false, suspeita:false};
+
+const categories = [
+  {id:'seguranca', label:'Segurança', color:'#8A6A34', bg:'#FBF1E1'},
+  {id:'alagamento', label:'Alagamento', color:'#2B6CB0', bg:'#FBFAF6'},
+  {id:'transito', label:'Trânsito', color:'#6B5CA5', bg:'#FBFAF6'},
+  {id:'infra', label:'Infraestrutura', color:'#8A8474', bg:'#FBFAF6'},
+  {id:'ruido', label:'Ruído', color:'#9B4A2E', bg:'#FBFAF6'},
+  {id:'transporte', label:'Transporte', color:'#4A7C63', bg:'#FBFAF6'},
+];
+
+function seedReports(){ return [
+  {id:1, cat:'ruido', catLabel:'RUÍDO', color:'#9B4A2E', bg:'#F6E7E1', subtype:'Festa ou evento', tags:['Há: 1 a 3 horas','Horário: Noite'], sev:'baixa', text:'Aglomeração e som alto na esquina da praça, perto do bar.', time:'há 12 min', lat:-12.9728, lng:-38.5111, confirms:2, refutes:0, needed:5, status:'pendente', myVote:null},
+  {id:2, cat:'alagamento', catLabel:'ALAGAMENTO', color:'#2B6CB0', bg:'#E7EFF8', subtype:'Rua alagada', tags:['Água: Até o tornozelo','Passagem: Carros passam'], sev:'baixa', text:'Ponto de alagamento leve na Ladeira da Montanha após a chuva.', time:'há 34 min', lat:-12.9712, lng:-38.5136, confirms:1, refutes:0, needed:5, status:'pendente', myVote:null},
+  {id:3, cat:'transito', catLabel:'TRÂNSITO', color:'#6B5CA5', bg:'#EFEBF7', subtype:'Obra na via', tags:['Bloqueio: Uma faixa','Fluxo: Para e anda'], sev:'media', text:'Via com faixa interditada por obra na Av. Sete de Setembro.', time:'há 5 min', lat:-12.9742, lng:-38.5166, confirms:0, refutes:0, needed:5, status:'pendente', myVote:null},
+]; }
+function seedQuestions(){ return [
+  {id:1, loc:'Rua Chile, Pelourinho', lat:-12.9738, lng:-38.5139, text:'Alguém mora ou conhece bem essa rua? Estou pensando em alugar um apê ali e queria saber como é o movimento à noite.', time:'há 3h',
+    answers:[
+      {text:'Moro há 2 anos, é tranquilo até umas 23h, depois esvazia bastante. Tem um ponto de apoio da guarda municipal na esquina.', time:'há 2h', up:12, down:1, myVote:null, mine:false, reportedByMe:false},
+      {text:'Sem problema nenhum, pode alugar sem medo, nunca acontece nada ali.', time:'há 1h', up:2, down:7, myVote:null, mine:false, reportedByMe:false}
+    ]},
+  {id:2, loc:'Ladeira da Barra', lat:-13.0032, lng:-38.5287, text:'Essa ladeira costuma alagar fácil quando chove forte? Vou passar de moto toda semana.', time:'há 1 dia', answers:[]},
+  {id:3, loc:'Av. Tancredo Neves, próx. ao Iguatemi', lat:-12.9795, lng:-38.4530, text:'Alguém sabe como está o trânsito ali por volta das 18h nos dias de semana? Vou ter que passar todo dia.', time:'há 2 dias',
+    answers:[{text:'É bem parado entre 17h30 e 19h, principalmente sentido Iguatemi. Sexta-feira é o pior dia.', time:'há 1 dia', up:8, down:0, myVote:null, mine:false, reportedByMe:false}]},
+]; }
+let reports = seedReports();
+let questions = seedQuestions();
+
+
+let state = {view:'login', platform:'mobile', reportStep:1, reportCat:null, reportSev:'media', notifShown:false, notifDismissed:false, focusReportId:1, feedId:1};
+let modal = {open:false, type:null, step:1, cat:null, sev:'media', loc:'', qtext:''};
+let dtab = 'map';
+
+function setPlatform(p){
+  state.platform = p;
+  document.getElementById('btn-mobile').classList.toggle('active', p==='mobile');
+  document.getElementById('btn-desktop').classList.toggle('active', p==='desktop');
+  document.getElementById('desktop').classList.toggle('show', p==='desktop');
+  document.getElementById('mobilewrap').classList.toggle('show', p==='mobile');
+  if(p==='desktop') renderDesktop();
+  setTimeout(()=>{ if(p==='mobile' && maps.mobile && !maps.mobile.dead) maps.mobile.map.invalidateSize(); if(p==='desktop') ensureDesktopMap(); }, 60);
+}
+
+function resetAll(){
+  reports = seedReports();
+  questions = seedQuestions();
+  layerState = {seguranca:true, alagamento:true, transito:true, infra:false, ruido:true, transporte:false, suspeita:false};
+  seedModeration(); secPending = [];
+  state = {view:'login', platform:state.platform, reportStep:1, reportCat:null, reportSev:'media', notifShown:false, notifDismissed:false, focusReportId:1, feedId:1};
+  modal = {open:false, type:null, step:1, cat:null, sev:'media', loc:'', qtext:''};
+  dtab = 'map';
+  openQuestions = new Set();
+  loginStep = 1;
+  userLoc = Object.assign({mode:'gps'}, USER0); feedFilter = 'perto'; regionSel = null; locSheet = {q:''};
+  notifTimers.forEach(clearTimeout); notifTimers = [];
+  del = {step:1, content:'anon', confirmText:''};
+  reportDraft = {qid:null, idx:null, reason:null, step:1};
+  closeOverlays();
+  setPicking(false);
+  if(maps.desktop){ drawUser(maps.desktop); renderPins(maps.desktop,'desktop'); setZone(); renderRegionPanel(null); updateDesktopPill(); }
+  setDTab('map');
+  render();
+  if(state.platform==='desktop') renderDesktop();
+}
+
+function go(view, opts){
+  state.view = view;
+  state.pickingLoc = false;
+  if(opts) Object.assign(state, opts);
+  render();
+}
+
+function showToast(msg, view){
+  if(view && state.view!==view) go(view);
+  flash(msg);
+}
+
+function nav(){
+  return `<div class="navbar">
+    <button class="navbtn ${state.view==='home'?'active':''}" onclick="go('home')"><span class="ic"></span>Mapa</button>
+    <button class="navbtn ${state.view==='feed'||state.view==='feedThread'||state.view==='feedNew'?'active':''}" onclick="go('feed')"><span class="ic"></span>Perguntas</button>
+    <button class="fab" onclick="rd=null;go('report',{reportStep:1,reportCat:null})">+</button>
+    <button class="navbtn ${state.view==='delivery'?'active':''}" onclick="go('delivery')"><span class="ic"></span>Entregador</button>
+    <button class="navbtn ${state.view==='profile'?'active':''}" onclick="go('profile')"><span class="ic"></span>Perfil</button>
+  </div>`;
+}
+
+let loginStep = 1;
+function screenLogin(){
+  const step2 = loginStep===2;
+  return `
+  <div style="flex-grow:0;padding:52px 32px 20px;background:var(--ink);display:flex;flex-direction:column;align-items:center;text-align:center">
+    <div style="width:44px;height:44px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:14px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2 L21 7.5 V16.5 L12 22 L3 16.5 V7.5 Z" stroke="#12312B" stroke-width="2" stroke-linejoin="round"/></svg>
+    </div>
+    <span class="serif" style="font-weight:600;font-size:23px;color:#fff">SalvaVia</span>
+    <span style="font-size:12.5px;color:#9FC7B7;margin-top:5px">Mapeando Salvador, juntos</span>
+  </div>
+  <div style="flex-grow:1;background:#fff;border-radius:22px 22px 0 0;padding:28px 22px;overflow-y:auto">
+    <div class="serif" style="font-size:20px;color:var(--ink);margin-bottom:6px">Entrar</div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:18px;line-height:1.45">${step2?'Enviamos um código de 6 dígitos para o seu e-mail.':'Sem senha: você recebe um código no e-mail.'}</div>
+    ${step2 ? `<label class="lbl2" for="lgCode">Código</label>
+      <input id="lgCode" class="field" inputmode="numeric" autocomplete="one-time-code" style="margin-bottom:18px;letter-spacing:.3em" placeholder="000000" />
+      <button onclick="loginStep=1;go('home')" style="width:100%;padding:13px;border-radius:10px;border:none;background:var(--ink);color:#fff;font-size:14px;font-weight:600;margin-bottom:10px">Entrar</button>
+      <button class="linkbtn" onclick="loginStep=1;render()">Usar outro e-mail</button>`
+    : `<label class="lbl2" for="lgMail">E-mail</label>
+      <input id="lgMail" class="field" type="email" style="margin-bottom:18px" placeholder="voce@email.com" />
+      <button onclick="loginStep=2;render()" style="width:100%;padding:13px;border-radius:10px;border:none;background:var(--ink);color:#fff;font-size:14px;font-weight:600;margin-bottom:14px">Receber código</button>
+      <div style="text-align:center;font-size:13px;color:#57534A;margin-bottom:18px">Primeira vez? <a href="javascript:void(0)" onclick="go('signup')" style="color:var(--accent-ink);font-weight:600;text-decoration:none">Criar conta</a></div>`}
+    <div class="privbox">${PRIV_SHORT}</div>
+  </div>`;
+}
+
+function screenSignup(){
+  return `
+  <div class="mtop"><a class="back" href="javascript:void(0)" onclick="go('login')">←</a><span class="t">Criar conta</span></div>
+  <div style="flex-grow:1;overflow-y:auto;padding:20px 20px">
+    <label class="lbl2" for="sgMail">E-mail</label>
+    <input id="sgMail" class="field" type="email" style="margin-bottom:6px" placeholder="voce@email.com" />
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:16px;line-height:1.45">É o único dado pedido. Não pedimos nome, telefone nem senha.</div>
+    <div class="serif" style="font-size:15px;color:var(--ink);margin-bottom:8px">O que acontece com seus dados</div>
+    <ul style="margin:0 0 16px 18px;padding:0;font-size:12.5px;color:#57534A;line-height:1.55">
+      <li>Ninguém vê quem publicou, nem a nossa equipe no dia a dia. Moderadores veem o conteúdo, não o autor.</li>
+      <li>Seu e-mail fica num banco separado do que você publica. A ligação entre os dois é um código que só o sistema calcula.</li>
+      <li>Há um limite: data, hora e IP de acesso ficam guardados por 6 meses, lacrados, e só são entregues com ordem judicial.</li>
+      <li>Você pode baixar seus dados ou excluir a conta quando quiser.</li>
+    </ul>
+    <label style="display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#57534A;line-height:1.45"><input type="checkbox" style="margin-top:2px"/>Li e concordo com os termos de uso e a política de privacidade.</label>
+  </div>
+  <div style="flex-shrink:0;padding:14px 20px 18px;border-top:1px solid var(--border)">
+    <button onclick="go('home')" style="width:100%;padding:13px;border-radius:10px;border:none;background:var(--ink);color:#fff;font-size:14px;font-weight:600">Criar conta e receber código</button>
+  </div>`;
+}
+
+function screenHome(){
+  const nr = nearestPending();
+  const gps = userLoc.mode==='gps';
+  const chips = [['seguranca','Segurança'],['alagamento','Alagamento'],['transito','Trânsito'],['infra','Infraestrutura'],['ruido','Ruído']];
+  const nq = questions.filter(q=>q.lat!=null && q.answers.length===0 && distM(userLoc,q)<=FEED_NEAR_M).length;
+  const first = reports.filter(r=>isNear(r) && r.status==='pendente' && !r.myVote)[0];
+  return `
+  <div style="position:relative;flex-grow:1;display:flex;flex-direction:column;min-height:0">
+    <div style="flex-shrink:0;padding:14px 18px 8px;background:#fff;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <button onclick="openLocSheet()" aria-label="Alterar local" style="border:none;background:none;padding:0;text-align:left;min-width:0">
+        <div style="font-size:11px;color:var(--muted)">${gps?'Você está em':'Local escolhido'}</div>
+        <div style="font-size:14.5px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:230px">${esc(userLoc.name)}</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style="flex-shrink:0"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </button>
+      <div style="width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0">DS</div>
+    </div>
+    <div style="flex-shrink:0;padding:10px 18px 0;display:flex;gap:7px;overflow-x:auto">
+      ${chips.map(c=>`<button class="chip ${layerState[c[0]]?'active':''}" data-l="${c[0]}" onclick="toggleChip('${c[0]}')">${c[1]}</button>`).join('')}
+    </div>
+    ${state.pickingLoc ? `<div class="pickbar"><span>Toque no mapa para marcar onde você está</span><button onclick="cancelPick()">Cancelar</button></div>` : ''}
+    <div class="mapwrap" style="flex-grow:1;margin-top:10px;min-height:0">
+      <div id="mmap" style="position:absolute;inset:0"></div>
+      <button class="recenter" onclick="recenterMap()" aria-label="Centralizar no meu local">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div style="flex-shrink:0;position:relative;z-index:2;background:#fff;border-top:1px solid var(--border);border-radius:16px 16px 0 0;margin-top:-16px;padding:13px 18px 8px">
+      <div style="width:34px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 9px"></div>
+      <div style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:9px">Perto de você</div>
+      <div style="font-size:12.5px;color:var(--text);cursor:pointer;margin-bottom:6px;line-height:1.4" onclick="go('validate')">${first ? esc(CAT_NAME[first.cat])+' a '+fmtDist(reportDist(first))+': '+esc(first.text)+' · ' : 'Nenhum relato para você confirmar agora · '}<span style="color:var(--accent-ink);font-weight:600">ver todos</span></div>
+      <div style="font-size:12.5px;color:var(--text);cursor:pointer;line-height:1.4" onclick="go('feed')">${nq>0 ? nq+' pergunta'+(nq===1?'':'s')+' do bairro aguardando resposta' : 'Nenhuma pergunta sem resposta perto de você'} · <span style="color:var(--accent-ink);font-weight:600">ver</span></div>
+    </div>
+    ${nav()}
+    ${nr ? `<div class="notif" id="notif" onclick="openNotif(${nr.id})">
+      <div style="width:34px;height:34px;border-radius:10px;background:var(--accent);flex-shrink:0;display:flex;align-items:center;justify-content:center">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 2 L21 7.5 V16.5 L12 22 L3 16.5 V7.5 Z" stroke="#12312B" stroke-width="2" stroke-linejoin="round"/></svg>
+      </div>
+      <div style="min-width:0;flex-grow:1">
+        <div style="display:flex;justify-content:space-between;gap:20px"><span style="font-size:11.5px;font-weight:700;color:var(--ink)">SalvaVia</span><span style="font-size:10.5px;color:#6E6858">agora</span></div>
+        <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px">Relato perto de você</div>
+        <div style="font-size:12px;color:#57534A;line-height:1.4">${esc(CAT_NAME[nr.cat])} reportada a ${fmtDist(reportDist(nr))}. Toque para ajudar a confirmar.</div>
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+function toggleChip(id){
+  layerState[id] = !layerState[id];
+  document.querySelectorAll('.chip[data-l]').forEach(b=>b.classList.toggle('active', !!layerState[b.dataset.l]));
+  if(maps.mobile) renderPins(maps.mobile,'mobile');
+}
+
+/* ---------- FORMULÁRIO DE RELATO POR CATEGORIA ----------
+   Cada categoria tem: "o que houve" (escolha única, obrigatória), perguntas de detalhe
+   que aparecem conforme o tipo (when), campos curtos de texto, gravidade com legenda
+   própria e alertas de segurança. Opções com "sev" sugerem a gravidade. */
+const SEV_RANK = {baixa:0, media:1, alta:2};
+const REPORT_FORMS = {
+  transito:{
+    q:'O que houve no trânsito?',
+    types:[
+      {id:'acidente', l:'Acidente', sev:'media'},
+      {id:'engarrafamento', l:'Engarrafamento'},
+      {id:'interditada', l:'Rua interditada', sev:'alta'},
+      {id:'obra', l:'Obra na via'},
+      {id:'semaforo', l:'Semáforo com defeito'},
+      {id:'quebrado', l:'Veículo quebrado'},
+      {id:'evento', l:'Evento ou manifestação'},
+    ],
+    groups:[
+      {id:'envolvidos', l:'Quem está envolvido?', multi:true, when:['acidente'], opts:['Carro','Moto','Ônibus','Caminhão','Bicicleta','Pedestre']},
+      {id:'feridos', l:'Há feridos?', short:'Feridos', when:['acidente'], opts:[{l:'Sim', sev:'alta'},'Não','Não sei']},
+      {id:'socorro', l:'Socorro já está no local?', short:'Socorro no local', when:['acidente'], opts:['Sim','Ainda não','Não sei']},
+      {id:'causa', l:'Causa aparente', short:'Causa', when:['engarrafamento'], opts:['Acidente','Obra','Evento','Chuva','Horário de pico','Não sei']},
+      {id:'semaforo', l:'Como está o semáforo?', when:['semaforo'], opts:[{l:'Apagado', sev:'media'},'Piscando amarelo','Travado no vermelho']},
+      {id:'interdicao', l:'O que está bloqueado?', short:'Bloqueio', when:['interditada','obra','quebrado','evento'], opts:[{l:'Via toda', sev:'alta'},{l:'Uma faixa', sev:'media'},'Só o acostamento']},
+      {id:'desvio', l:'Tem desvio sinalizado?', short:'Desvio sinalizado', when:['interditada','obra'], opts:['Sim','Não']},
+      {id:'fluxo', l:'Como está o fluxo?', short:'Fluxo', opts:[{l:'Lento', sev:'baixa'},{l:'Para e anda', sev:'media'},{l:'Parado', sev:'alta'}]},
+    ],
+    texts:[{id:'sentido', l:'Sentido', ph:'Ex.: Iguatemi'}],
+    sev:{baixa:'Atrasa um pouco', media:'Atrasa bastante', alta:'Bloqueia a passagem'},
+    alerts:[{when:['acidente'], t:'Com feridos, ligue 192 (SAMU) antes de reportar. Não pare na pista para fotografar.'}],
+    ph:'Ex.: batida entre carro e moto na faixa da esquerda, perto do viaduto.',
+  },
+  alagamento:{
+    q:'O que está acontecendo?',
+    types:[
+      {id:'rua', l:'Rua alagada'},
+      {id:'bueiro', l:'Bueiro entupido ou transbordando'},
+      {id:'imovel', l:'Água entrando em casas ou lojas', sev:'alta'},
+      {id:'deslizamento', l:'Deslizamento de terra', sev:'alta'},
+      {id:'encosta', l:'Risco em encosta', sev:'media'},
+    ],
+    groups:[
+      {id:'altura', l:'Até onde chega a água?', short:'Água', when:['rua','imovel'], opts:[{l:'Até o tornozelo', sev:'baixa'},{l:'Até o joelho', sev:'media'},{l:'Acima do joelho', sev:'alta'},{l:'Cobre carros', sev:'alta'}]},
+      {id:'passagem', l:'Dá para passar?', short:'Passagem', when:['rua','bueiro'], opts:[{l:'Carros passam', sev:'baixa'},{l:'Só veículos altos', sev:'media'},{l:'Ninguém passa', sev:'alta'}]},
+      {id:'correnteza', l:'A água está', when:['rua','imovel'], opts:['Parada',{l:'Com correnteza', sev:'alta'}]},
+      {id:'atingiu', l:'O que foi atingido?', multi:true, when:['deslizamento'], opts:['Rua','Casas',{l:'Pessoas', sev:'alta'}]},
+      {id:'sinais', l:'Sinais de risco', multi:true, when:['encosta'], opts:['Rachaduras no terreno','Árvores ou postes inclinados','Água minando do barranco','Muro estufado']},
+      {id:'chuva', l:'Chuva agora', short:'Chuva', opts:['Chovendo forte','Chuva fraca','Parou de chover']},
+    ],
+    texts:[],
+    sev:{baixa:'Dá para passar', media:'Passagem difícil', alta:'Risco ou intransitável'},
+    alerts:[
+      {when:['rua','imovel','bueiro'], t:'Não atravesse água acima do joelho ou com correnteza.'},
+      {when:['deslizamento','encosta'], t:'Se houver pessoas em risco, saia do local e ligue 199 (Defesa Civil).'},
+    ],
+    ph:'Ex.: água subindo rápido na descida, carro baixo não passa.',
+  },
+  seguranca:{
+    q:'O que aconteceu?',
+    types:[
+      {id:'assalto', l:'Assalto ou roubo', sev:'alta'},
+      {id:'tentativa', l:'Tentativa de assalto', sev:'media'},
+      {id:'arrastao', l:'Arrastão', sev:'alta'},
+      {id:'disparos', l:'Disparos de arma', sev:'alta'},
+      {id:'briga', l:'Briga ou agressão', sev:'media'},
+      {id:'escuro', l:'Local escuro ou deserto', sev:'baixa'},
+      {id:'tumulto', l:'Aglomeração com tumulto', sev:'baixa'},
+    ],
+    groups:[
+      {id:'quando', l:'Quando foi?', opts:['Agora','Há menos de 1 hora','Hoje mais cedo']},
+      {id:'abordagem', l:'Como foi a abordagem?', multi:true, when:['assalto','tentativa','arrastao'], opts:['A pé','De moto','De carro']},
+      {id:'feridos', l:'Alguém ferido?', short:'Feridos', when:['assalto','arrastao','disparos','briga'], opts:[{l:'Sim', sev:'alta'},'Não','Não sei']},
+      {id:'periodo', l:'Em que período fica assim?', multi:true, when:['escuro'], opts:['Manhã','Tarde','Noite','Madrugada']},
+      {id:'policia', l:'A polícia foi acionada?', short:'Polícia acionada', when:['assalto','tentativa','arrastao','disparos','briga','tumulto'], opts:['Sim','Não','Não sei']},
+    ],
+    texts:[],
+    sev:{baixa:'Sensação de risco', media:'Ocorreu, sem feridos', alta:'Risco à vida'},
+    alerts:[
+      {t:'Se o risco é agora, saia do local e ligue 190.'},
+      {t:'O relato é sobre o lugar, não sobre alguém: não descreva pessoas pela aparência e não cite nomes nem placas.'},
+    ],
+    ph:'Ex.: abordagem na saída do ponto de ônibus, perto da escadaria.',
+  },
+  infra:{
+    q:'Qual o problema?',
+    types:[
+      {id:'buraco', l:'Buraco na via'},
+      {id:'luz', l:'Iluminação apagada'},
+      {id:'calcada', l:'Calçada danificada'},
+      {id:'arvore', l:'Árvore caída', sev:'media'},
+      {id:'fio', l:'Fio ou poste caído', sev:'alta'},
+      {id:'tampa', l:'Bueiro sem tampa', sev:'alta'},
+      {id:'esgoto', l:'Esgoto a céu aberto'},
+      {id:'lixo', l:'Lixo acumulado'},
+    ],
+    groups:[
+      {id:'tamanho', l:'Tamanho', short:'Tamanho', when:['buraco','calcada'], opts:[{l:'Pequeno', sev:'baixa'},{l:'Médio', sev:'media'},{l:'Grande', sev:'alta'}]},
+      {id:'luzes', l:'Quantos postes apagados?', short:'Postes apagados', when:['luz'], opts:['Um','Alguns','A rua toda']},
+      {id:'bloqueia', l:'O que está bloqueado?', short:'Bloqueia', multi:true, when:['arvore','fio','lixo'], opts:['Calçada','Uma faixa',{l:'Via toda', sev:'alta'}]},
+      {id:'risco', l:'Risco para quem?', short:'Risco para', multi:true, opts:['Pedestres','Motos e bicicletas','Carros']},
+      {id:'tempo', l:'Há quanto tempo está assim?', short:'Desde', opts:['Hoje','Esta semana','Há mais de um mês']},
+      {id:'prefeitura', l:'Já avisou a prefeitura (156)?', short:'Prefeitura avisada', opts:['Sim','Não']},
+    ],
+    texts:[],
+    sev:{baixa:'Incomoda', media:'Atrapalha a passagem', alta:'Risco de acidente'},
+    alerts:[{when:['fio'], t:'Não toque nem se aproxime do fio. Avise a distribuidora de energia (Coelba).'}],
+    ph:'Ex.: buraco fundo logo depois da faixa de pedestre, difícil de ver à noite.',
+  },
+  ruido:{
+    q:'De onde vem o barulho?',
+    types:[
+      {id:'paredao', l:'Som automotivo ou paredão'},
+      {id:'festa', l:'Festa ou evento'},
+      {id:'bar', l:'Bar ou estabelecimento'},
+      {id:'obra', l:'Obra fora do horário'},
+      {id:'fogos', l:'Fogos'},
+      {id:'alarme', l:'Alarme disparado'},
+    ],
+    groups:[
+      {id:'desde', l:'Desde quando?', short:'Há', opts:['Menos de 1 hora','1 a 3 horas',{l:'Mais de 3 horas', sev:'media'}]},
+      {id:'horario', l:'Horário', opts:['Dia','Noite',{l:'Madrugada', sev:'media'}]},
+      {id:'freq', l:'Com que frequência acontece?', short:'Frequência', opts:['Primeira vez','Às vezes',{l:'Toda semana', sev:'media'}]},
+    ],
+    texts:[],
+    sev:{baixa:'Incomoda', media:'Impede de dormir ou trabalhar', alta:'Muito alto, sem parar'},
+    alerts:[],
+    ph:'Ex.: carro parado na praça com o porta-malas aberto, som alto desde as 22h.',
+  },
+  transporte:{
+    q:'O que houve?',
+    types:[
+      {id:'naopassou', l:'Ônibus não passou', sev:'media'},
+      {id:'atrasado', l:'Ônibus atrasado'},
+      {id:'lotado', l:'Ônibus lotado'},
+      {id:'metro', l:'Metrô parado ou lento', sev:'media'},
+      {id:'ferry', l:'Ferry ou lancha com atraso'},
+      {id:'ponto', l:'Ponto sem estrutura'},
+      {id:'inseguro', l:'Ponto inseguro'},
+    ],
+    groups:[
+      {id:'espera', l:'Quanto tempo de espera?', short:'Espera', when:['naopassou','atrasado','metro','ferry'], opts:[{l:'Até 15 min', sev:'baixa'},{l:'15 a 30 min', sev:'media'},{l:'30 a 60 min', sev:'media'},{l:'Mais de 1 hora', sev:'alta'}]},
+      {id:'estrutura', l:'O que falta no ponto?', multi:true, when:['ponto','inseguro'], opts:['Cobertura','Iluminação','Banco','Placa com as linhas']},
+      {id:'lotacao', l:'Conseguiu embarcar?', short:'Embarcou', when:['lotado'], opts:['Sim',{l:'Não, passou direto', sev:'media'}]},
+    ],
+    texts:[{id:'linha', l:'Linha ou estação', ph:'Número da linha ou nome da estação', when:['naopassou','atrasado','lotado','metro','ferry']}],
+    sev:{baixa:'Pequeno atraso', media:'Atraso grande', alta:'Serviço parado'},
+    alerts:[],
+    ph:'Ex.: ponto em frente ao mercado, ninguém da linha passou desde as 6h.',
+  },
+  suspeita:{
+    q:'O que você tem notado?',
+    types:[
+      {id:'movimento', l:'Movimentação suspeita frequente'},
+      {id:'venda', l:'Ponto de venda de drogas', sev:'media'},
+      {id:'armados', l:'Pessoas armadas à vista', sev:'alta'},
+    ],
+    groups:[
+      {id:'freq', l:'Com que frequência?', short:'Frequência', opts:['Vi uma vez','Algumas vezes',{l:'Todo dia', sev:'media'}]},
+      {id:'periodo', l:'Em que período?', multi:true, opts:['Manhã','Tarde','Noite','Madrugada']},
+    ],
+    texts:[],
+    sev:{baixa:'Observação', media:'Recorrente', alta:'Risco à vida'},
+    alerts:[
+      {t:'Este relato nunca aparece em tempo real nem no ponto exato. Ele só vira uma zona agregada, com atraso, depois de vários relatos parecidos.'},
+      {t:'Não descreva pessoas, nem cite nomes, apelidos, placas ou casas.'},
+    ],
+    ph:'Opcional. Ex.: movimento intenso de motos no fim da rua, sempre à noite.',
+  },
+};
+
+let rd = null;   /* rascunho do relato atual (mobile e desktop usam o mesmo) */
+function rdInit(cat){
+  if(!rd || rd.cat!==cat) rd = {cat, type:null, sel:{}, txt:{}, sev:null, sevTouched:false, desc:''};
+}
+const optL = o => typeof o==='string' ? o : o.l;
+const optSev = o => typeof o==='string' ? null : (o.sev||null);
+function rdApplies(item){ return !item.when || (rd.type && item.when.includes(rd.type)); }
+function rdSuggestedSev(){
+  const f = REPORT_FORMS[rd.cat]; let best = null;
+  const bump = s => { if(s && (best===null || SEV_RANK[s]>SEV_RANK[best])) best = s; };
+  const t = f.types.find(x=>x.id===rd.type); if(t) bump(t.sev);
+  f.groups.filter(rdApplies).forEach(g=>(rd.sel[g.id]||[]).forEach(i=>bump(optSev(g.opts[i]))));
+  return best;
+}
+function rdSev(){ return rd.sevTouched ? rd.sev : (rdSuggestedSev() || 'media'); }
+
+function rdRefresh(){
+  const desk = modal.open && modal.type==='report';
+  const sc = document.getElementById(desk ? 'modalBody' : 'rfScroll');
+  const top = sc ? sc.scrollTop : 0;
+  desk ? renderModal() : render();
+  const sc2 = document.getElementById(desk ? 'modalBody' : 'rfScroll');
+  if(sc2) sc2.scrollTop = top;
+}
+function rdPickType(id){
+  rd.type = rd.type===id ? null : id;
+  const f = REPORT_FORMS[rd.cat];
+  f.groups.forEach(g=>{ if(!rdApplies(g)) delete rd.sel[g.id]; });
+  rdRefresh();
+}
+function rdPick(gid, i){
+  const g = REPORT_FORMS[rd.cat].groups.find(x=>x.id===gid);
+  const cur = rd.sel[gid] || [];
+  if(g.multi) rd.sel[gid] = cur.includes(i) ? cur.filter(x=>x!==i) : cur.concat(i);
+  else rd.sel[gid] = cur[0]===i ? [] : [i];
+  rdRefresh();
+}
+function rdPickSev(s){ rd.sev = s; rd.sevTouched = true; rdRefresh(); }
+function rdResetSev(){ rd.sevTouched = false; rd.sev = null; rdRefresh(); }
+
+function reportFormHTML(){
+  const f = REPORT_FORMS[rd.cat];
+  const sug = rdSuggestedSev(), sev = rdSev();
+  const cname = rd.cat==='suspeita' ? 'Atividade suspeita' : CAT_NAME[rd.cat];
+  const alerts = f.alerts.filter(rdApplies);
+  let h = `
+    <div class="rfcat"><span class="dot" style="background:${rd.cat==='suspeita'?'#7A3B3B':CAT_COLOR[rd.cat]}"></span>${esc(cname)}</div>
+    <div class="rflbl">${f.q} <span class="req">obrigatório</span></div>
+    <div class="rftypes">${f.types.map(t=>`<button class="rftype ${rd.type===t.id?'on':''}" aria-pressed="${rd.type===t.id}" onclick="rdPickType('${t.id}')">${esc(t.l)}</button>`).join('')}</div>`;
+  h += alerts.map(a=>`<div class="rfalert">${esc(a.t)}</div>`).join('');
+  if(alerts.length) h += '<div style="height:10px"></div>';
+  if(rd.type){
+    f.groups.filter(rdApplies).forEach(g=>{
+      const cur = rd.sel[g.id] || [];
+      h += `<div class="rflbl">${esc(g.l)}${g.multi?' <span class="hint">marque quantas quiser</span>':''}</div>
+        <div class="rfopts">${g.opts.map((o,i)=>`<button class="ochip ${cur.includes(i)?'on':''}" aria-pressed="${cur.includes(i)}" onclick="rdPick('${g.id}',${i})">${g.multi&&cur.includes(i)?'✓ ':''}${esc(optL(o))}</button>`).join('')}</div>`;
+    });
+    f.texts.filter(rdApplies).forEach(t=>{
+      h += `<label class="rflbl" for="rft_${t.id}">${esc(t.l)} <span class="hint">opcional</span></label>
+        <input id="rft_${t.id}" class="field" style="margin-bottom:16px" placeholder="${esc(t.ph)}" value="${esc(rd.txt[t.id]||'')}" oninput="rd.txt['${t.id}']=this.value"/>`;
+    });
+    h += `<div class="rflbl">Gravidade ${!rd.sevTouched && sug ? '<span class="hint">sugerida pelas suas respostas</span>' : ''}${rd.sevTouched && sug && sug!==rd.sev ? ` <button class="linkbtn" style="font-size:11px" onclick="rdResetSev()">usar sugestão</button>` : ''}</div>
+      <div style="display:flex;gap:8px;margin-bottom:18px">
+        ${['baixa','media','alta'].map(s=>`<button class="sevbtn sev2 ${sev===s?'selected':''}" onclick="rdPickSev('${s}')"><b>${s==='baixa'?'Baixa':s==='media'?'Média':'Alta'}</b><small>${esc(f.sev[s])}</small></button>`).join('')}
+      </div>
+      <label class="lbl2" for="rfDesc">Descrição <span style="font-weight:400;color:var(--muted)">(opcional)</span></label>
+      <textarea id="rfDesc" class="field" style="height:80px;resize:none;margin-bottom:14px" placeholder="${esc(f.ph)}" oninput="rd.desc=this.value">${esc(rd.desc)}</textarea>`;
+  } else {
+    h += `<div style="font-size:12px;color:var(--muted);margin:-4px 0 16px">Escolha uma opção para ver as perguntas certas para esse caso.</div>`;
+  }
+  h += `<div class="rfloc">${PIN_SVG}<span>Local do relato: <b>${esc(userLoc.name)}</b></span></div>`;
+  return h;
+}
+
+/* tags curtas do relato, para cards e popup */
+function rdTags(){
+  const f = REPORT_FORMS[rd.cat], tags = [];
+  f.groups.filter(rdApplies).forEach(g=>{
+    const vals = (rd.sel[g.id]||[]).map(i=>optL(g.opts[i])).filter(v=>v!=='Não sei');
+    if(!vals.length) return;
+    tags.push(g.short ? g.short+': '+vals.join(', ') : vals.join(', '));
+  });
+  f.texts.filter(rdApplies).forEach(t=>{ const v=(rd.txt[t.id]||'').trim(); if(v) tags.push(t.l+': '+v); });
+  return tags;
+}
+function rdSubmit(){
+  if(!rd || !rd.type) return false;
+  const f = REPORT_FORMS[rd.cat];
+  const t = f.types.find(x=>x.id===rd.type);
+  const descTxt = (rd.desc||'').trim();
+  if(rd.cat==='suspeita' || rd.cat==='seguranca'){
+    if(rd.cat==='seguranca') secPending.push({subtype:t.l, lat:userLoc.lat, lng:userLoc.lng});
+    if(descTxt && mayIdentifyPerson(descTxt)) modAdd({kind:'relato', reason:'pessoa', auto:true, reports:0, text:descTxt, where:userLoc.name});
+    rd.done = rd.cat==='suspeita' ? {suspeita:true} : {seguranca:true};
+    return true;
+  }
+  const id = Math.max(0, ...reports.map(r=>r.id)) + 1;
+  const tags = rdTags();
+  reports.push({id, cat:rd.cat, catLabel:CAT_NAME[rd.cat].toUpperCase(), color:CAT_COLOR[rd.cat], bg:CAT_BG[rd.cat],
+    subtype:t.l, tags, sev:rdSev(), text:(rd.desc||'').trim(),
+    time:'agora', lat:userLoc.lat, lng:userLoc.lng, confirms:0, refutes:0, needed:5, status:'pendente', myVote:null, mine:true});
+  layerState[rd.cat] = true;
+  rd.done = {id};
+  return true;
+}
+const SEV_NAME = {baixa:'Gravidade baixa', media:'Gravidade média', alta:'Gravidade alta'};
+function reportDetailHTML(r, small){
+  const fs = small ? 12.5 : 14.5;
+  let h = '';
+  if(r.subtype) h += `<div style="font-size:${fs+0.5}px;font-weight:600;color:var(--ink);margin-bottom:5px">${esc(r.subtype)}</div>`;
+  const tags = (r.sev ? [SEV_NAME[r.sev]] : []).concat(r.tags||[]);
+  if(tags.length) h += `<div class="rtags">${tags.map((t,i)=>`<span class="rtag ${i===0&&r.sev?'sev-'+r.sev:''}">${esc(t)}</span>`).join('')}</div>`;
+  if(r.text) h += `<div style="font-size:${fs}px;line-height:1.45;color:var(--text)">${esc(r.text)}</div>`;
+  return h || `<div style="font-size:${fs}px;color:var(--muted)">Sem descrição</div>`;
+}
+
+/* ---------- SEGURANÇA E TRÁFICO: SÓ ZONAS AGREGADAS ----------
+   Relatos de segurança nunca viram ponto no mapa e ninguém é chamado ao local para confirmar.
+   Entram numa zona de 300 m depois de um atraso, e só com um mínimo de pessoas diferentes.
+   Atividade suspeita usa regras mais duras. As zonas abaixo são exemplos do protótipo. */
+const PRIV_SHORT = '<b>Ninguém vê quem publicou, nem a nossa equipe no dia a dia.</b> Seu e-mail fica guardado separado do que você publica. Por lei, data, hora e IP de acesso ficam guardados por 6 meses, lacrados, e só saem com ordem judicial.';
+const SEC_RULES = {radius:300, min:3, delayMin:30, windowDays:7};
+const SUS_RULES = {min:5, delayH:24, windowDays:30};
+const SEC_ZONES = [
+  {id:'z1', lat:-12.9792, lng:-38.4552, n:7, types:[['Assalto ou roubo',4],['Local escuro ou deserto',3]]},
+  {id:'z2', lat:-13.0045, lng:-38.4560, n:4, types:[['Local escuro ou deserto',3],['Tentativa de assalto',1]]},
+];
+const SUS_ZONE_SAMPLE = {n:6};
+let secPending = [];   /* relatos de segurança enviados nesta sessão, ainda abaixo do mínimo ou dentro do atraso */
+
+function secZoneHTML(z){
+  const where = nearestPlace(z).place.name;
+  return `<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:6px">
+      <span class="badge" style="color:#7A5A22;background:#FBF1E1">ZONA DE SEGURANÇA</span>
+      <span style="font-size:10.5px;color:#6E6858">exemplo</span></div>
+    <div style="font-weight:600;color:var(--ink);margin-bottom:4px">Perto de ${esc(where)}</div>
+    <div style="font-size:12px;color:#57534A;margin-bottom:6px">${z.n} relatos de pessoas diferentes nos últimos ${SEC_RULES.windowDays} dias</div>
+    <div class="rtags">${z.types.map(t=>`<span class="rtag">${esc(t[0])}: ${t[1]}</span>`).join('')}</div>
+    <div style="font-size:11px;color:#6E6858;line-height:1.45">Área de ${SEC_RULES.radius} m, atualizada com ${SEC_RULES.delayMin} min de atraso. Não indica o local exato e não pede confirmação no local.</div>`;
+}
+function susZoneHTML(){
+  return `<div style="margin-bottom:6px"><span class="badge" style="color:#7A3B3B;background:#F7EDE8">ATIVIDADE SUSPEITA</span> <span style="font-size:10.5px;color:#6E6858">exemplo</span></div>
+    <div style="font-size:12px;color:#57534A;margin-bottom:6px">${SUS_ZONE_SAMPLE.n} relatos de pessoas diferentes nos últimos ${SUS_RULES.windowDays} dias</div>
+    <div style="font-size:11px;color:#6E6858;line-height:1.45">Só aparece com pelo menos ${SUS_RULES.min} relatos de pessoas diferentes, com ${SUS_RULES.delayH} h de atraso, sem tipo, horário ou ponto exato.</div>`;
+}
+function drawSecZones(m){
+  if(!layerState.seguranca) return;
+  SEC_ZONES.filter(z=>z.n>=SEC_RULES.min).forEach(z=>{
+    L.circle([z.lat,z.lng], {radius:SEC_RULES.radius, color:'#B7791F', weight:1.5, dashArray:'4 5', fillColor:'#B7791F', fillOpacity:0.16})
+      .bindPopup(()=>secZoneHTML(z), {maxWidth:260, minWidth:210}).addTo(m.pinLayer);
+  });
+}
+
+/* ---------- PERGUNTAS SOBRE SEGURANÇA PASSAM POR REVISÃO ---------- */
+const SAFETY_WORDS = ['perigos','assalt','roub','furt','trafic','tráfic','bandid','violen','violên','tiro','arma','facção','faccao','boca de fumo','droga','seguro','segura','insegur','crime','polícia','policia','morte','mata'];
+function isSafetyQuestion(t){ const s = norm(t); return SAFETY_WORDS.some(w=>s.includes(norm(w))); }
+const PERSON_WORDS = ['camisa','bone','boné','moço','moco','rapaz','moça','moca','mulher','homem','cara de','negro','negra','branco','branca','moreno','morena','placa','apelido','tatuagem','chamado','conhecido como','filho de','mora na casa'];
+function mayIdentifyPerson(t){ const s = norm(t); return PERSON_WORDS.some(w=>s.includes(norm(w))); }
+const SAFETY_Q_HINT = 'Perguntas sobre segurança passam por um moderador antes de aparecer. Pergunte sobre o lugar (iluminação, movimento, horários), não sobre pessoas.';
+
+/* ---------- MODERAÇÃO ----------
+   O moderador vê o conteúdo e o motivo, nunca quem escreveu. Ações sobre o autor usam o pseudônimo.
+   Prazo: 2 h para dados pessoais, ameaça ou risco de identificar alguém; 24 h para o resto. */
+const MOD_REASONS = {
+  dados:{l:'Expõe dados pessoais de alguém', slaMin:120},
+  ofensiva:{l:'Ofensivo, discriminatório ou ameaçador', slaMin:120},
+  pessoa:{l:'Descrição pode identificar uma pessoa', slaMin:120},
+  falsa:{l:'Informação falsa ou enganosa', slaMin:1440},
+  seguranca:{l:'Pergunta sobre segurança: revisão antes de publicar', slaMin:1440},
+  spam:{l:'Spam ou propaganda', slaMin:1440},
+  outro:{l:'Outro motivo', slaMin:1440},
+};
+let modQueue = [];
+let modLog = [];
+let modSeq = 0;
+const MOD_HISTORY_MIN = [38,52,61,75,90,104,130,180,210,260,300,340,420,600,780,1100];   /* exemplo: tempos de resposta dos últimos 7 dias */
+function seedModeration(){
+  modSeq = 0; modLog = [];
+  modQueue = [
+    {kind:'resposta', reason:'falsa', reports:2, text:'Sem problema nenhum, pode alugar sem medo, nunca acontece nada ali.', where:'Rua Chile, Pelourinho', ageMin:190, ref:{qid:1, idx:1}},
+    {kind:'relato', reason:'pessoa', reports:0, auto:true, text:'Assalto no ponto de ônibus. Foi o rapaz de camisa vermelha que fica sempre ali.', where:'Perto de Iguatemi', ageMin:35},
+    {kind:'relato', reason:'falsa', reports:3, text:'Ponto de alagamento leve na Ladeira da Montanha após a chuva.', where:'Ladeira da Montanha', ageMin:50, ref:{rid:2}},
+  ].map(i=>Object.assign({id:++modSeq, sample:true}, i));
+}
+function modAdd(item){ modQueue.push(Object.assign({id:++modSeq, ageMin:0}, item)); updateModBadge(); }
+function fmtMin(m){
+  if(m<1) return 'agora';
+  if(m<60) return Math.round(m)+' min';
+  const h = Math.floor(m/60), r = Math.round(m%60);
+  return h+' h'+(r?' '+r+' min':'');
+}
+function modSla(i){ return MOD_REASONS[i.reason].slaMin; }
+function median(arr){ if(!arr.length) return null; const s=arr.slice().sort((a,b)=>a-b); const k=Math.floor(s.length/2); return s.length%2 ? s[k] : (s[k-1]+s[k])/2; }
+function modStats(){
+  const times = MOD_HISTORY_MIN.concat(modLog.map(l=>l.min));
+  const inSla = MOD_HISTORY_MIN.filter(t=>t<=1440).length + modLog.filter(l=>l.inSla).length;
+  const oldest = modQueue.reduce((m,i)=>Math.max(m,i.ageMin),0);
+  const late = modQueue.filter(i=>i.ageMin>modSla(i)).length;
+  return {open:modQueue.length, oldest, late, median:median(times), pctSla:Math.round(inSla/times.length*100), decided:times.length};
+}
+function updateModBadge(){
+  const b = document.getElementById('dtab-mod'); if(!b) return;
+  b.innerHTML = 'Moderação' + (modQueue.length ? ` <span class="modcount">${modQueue.length}</span>` : '');
+}
+function modDecide(id, action){
+  const i = modQueue.find(x=>x.id===id); if(!i) return;
+  modQueue = modQueue.filter(x=>x.id!==id);
+  modLog.push({id, action, min:Math.max(1,i.ageMin), inSla:i.ageMin<=modSla(i)});
+  if(i.ref && i.ref.qid!=null && i.kind==='pergunta'){
+    const q = questions.find(x=>x.id===i.ref.qid);
+    if(q){ if(action==='manter'){ q.review=false; } else { questions = questions.filter(x=>x.id!==q.id); } }
+  }
+  if(i.ref && i.ref.qid!=null && i.kind==='resposta'){
+    const q = questions.find(x=>x.id===i.ref.qid); const a = q && q.answers[i.ref.idx];
+    if(a){ if(action==='manter'){ a.reportedByMe=false; a.modKept=true; } else { a.hidden=true; } }
+  }
+  if(i.ref && i.ref.rid!=null && action!=='manter'){
+    const r = reports.find(x=>x.id===i.ref.rid); if(r) r.status='removido';
+  }
+  const msg = {manter:'Mantido. A decisão fica registrada.', ocultar:'Ocultado. O autor é avisado e pode pedir revisão.', remover:'Removido. O autor é avisado e pode pedir revisão.', restringir:'Removido e autor restringido por 7 dias, pelo pseudônimo.'}[action];
+  flash(msg);
+  updateModBadge();
+  renderModeration();
+  if(maps.desktop) renderPins(maps.desktop,'desktop');
+}
+function renderModeration(){
+  const el = document.getElementById('dmod'); if(!el) return;
+  const s = modStats();
+  const items = modQueue.slice().sort((a,b)=>(b.ageMin/modSla(b))-(a.ageMin/modSla(a)));
+  const card = i => {
+    const late = i.ageMin>modSla(i);
+    return `<div class="modcard">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px">
+        <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="credtag" style="color:var(--ink);background:var(--bg)">${{resposta:'Resposta',relato:'Relato',pergunta:'Pergunta'}[i.kind]}</span>
+          <span style="font-size:12.5px;font-weight:600;color:var(--ink)">${esc(MOD_REASONS[i.reason].l)}</span>
+          ${i.auto?'<span class="credtag" style="color:#57534A;background:#F0EAD8">detecção automática</span>':''}
+          ${i.reports?`<span style="font-size:11.5px;color:var(--muted)">${i.reports} denúncia${i.reports===1?'':'s'}</span>`:''}
+        </span>
+        <span style="font-size:11.5px;white-space:nowrap;color:${late?'var(--maroon-ink)':'var(--muted)'};font-weight:${late?700:400}">na fila há ${fmtMin(i.ageMin)} · prazo ${fmtMin(modSla(i))}${late?' · atrasado':''}</span>
+      </div>
+      <div style="background:var(--bg);border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.5;margin-bottom:8px">${esc(i.text)}</div>
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+        <span style="font-size:11.5px;color:var(--muted)">${PIN_SVG} ${esc(i.where)} · autor oculto para a moderação${i.sample?' · exemplo':''}</span>
+        <span style="display:flex;gap:6px">
+          <button class="modbtn" onclick="modDecide(${i.id},'manter')">${i.kind==='pergunta'?'Publicar':'Manter'}</button>
+          ${i.kind==='pergunta'?'':`<button class="modbtn" onclick="modDecide(${i.id},'ocultar')">Ocultar</button>`}
+          <button class="modbtn danger" onclick="modDecide(${i.id},'remover')">Remover</button>
+          <button class="modbtn danger" title="Remove e restringe o autor por 7 dias, sem revelar quem é" onclick="modDecide(${i.id},'restringir')">Remover e restringir</button>
+        </span>
+      </div>
+    </div>`;
+  };
+  const tile = (l,v,sub,warn) => `<div class="modtile"><div class="k">${l}</div><div class="v serif" style="color:${warn?'var(--maroon-ink)':'var(--ink)'}">${v}</div><div class="s">${sub}</div></div>`;
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px;flex-wrap:wrap">
+      <div><div class="serif" style="font-size:20px;color:var(--ink)">Moderação</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:2px">Fila ordenada por urgência. Você vê o conteúdo e o motivo, nunca quem publicou.</div></div>
+      <span class="credtag" style="color:var(--accent-ink);background:var(--accent-bg);font-size:11px;padding:4px 10px">Seu papel: moderador · Centro</span>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      ${tile('Na fila', s.open, s.late?s.late+' fora do prazo':'todos no prazo', s.late>0)}
+      ${tile('Mais antigo', s.open?fmtMin(s.oldest):'—', 'esperando decisão', s.late>0)}
+      ${tile('Tempo de resposta', fmtMin(s.median), 'mediana, 7 dias')}
+      ${tile('Dentro do prazo', s.pctSla+'%', s.decided+' decisões, 7 dias')}
+    </div>
+    ${items.length ? items.map(card).join('') : `<div class="modcard" style="text-align:center;color:var(--muted);font-size:13px">Fila vazia.</div>`}
+    <div class="modrules">
+      <b>Regras do papel</b>
+      <ul>
+        <li>Prazo: 2 h para dados pessoais, ofensa ou descrição de pessoa; 24 h para o resto. Conteúdo com 3 denúncias fica oculto até a decisão.</li>
+        <li>Toda decisão fica registrada com o pseudônimo do moderador e pode ser revista a pedido do autor.</li>
+        <li>Moderadores não têm acesso a e-mail nem a registros de acesso. Identificar um autor só acontece com ordem judicial, em pedido registrado e aprovado por duas pessoas do papel jurídico.</li>
+      </ul>
+    </div>`;
+}
+
+function screenReport(){
+  const step = state.reportStep;
+  let body = '';
+  if(step===1){
+    body = `
+    <div style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">O que está acontecendo?</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:20px">
+      ${categories.map(c=>`<button class="catbtn ${state.reportCat===c.id?'selected':''}" style="background:${state.reportCat===c.id?c.bg:'#FBFAF6'}" onclick="state.reportCat='${c.id}';render()">
+        <span style="width:20px;height:20px;border-radius:50%;background:${c.color}"></span>${c.label}</button>`).join('')}
+    </div>
+    <button style="display:flex;align-items:flex-start;gap:11px;width:100%;text-align:left;padding:13px;border-radius:12px;border:1px dashed #9B6B5C;background:var(--maroon-bg);margin-bottom:6px" onclick="state.reportCat='suspeita';render()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="flex-shrink:0"><path d="M12 2 3 6v6c0 5.2 3.8 9 9 10 5.2-1 9-4.8 9-10V6l-9-4Z" stroke="var(--maroon)" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <div><div style="font-size:12.5px;font-weight:600;color:var(--maroon-ink)">Atividade suspeita / tráfico</div>
+      <div style="font-size:11px;color:#7A5A54;margin-top:3px">Nunca em tempo real nem em ponto exato — vira zona agregada só após várias confirmações.</div></div>
+    </button>`;
+  } else if(step===2){
+    rdInit(state.reportCat);
+    body = reportFormHTML() + `
+    <div class="privbox" style="margin-top:14px">${PRIV_SHORT}</div>`;
+  } else {
+    body = reportDoneHTML(60);
+  }
+  const can = step===1 ? !!state.reportCat : !!(rd && rd.type);
+  const footer = step<3
+    ? `<button ${can?'':'disabled'} onclick="${step===1?'if(state.reportCat){state.reportStep=2;render()}':'if(rdSubmit()){state.reportStep=3;render()}'}" style="width:100%;padding:13px;border-radius:10px;border:none;background:var(--ink);color:#fff;font-size:14px;font-weight:600;opacity:${can?1:.45}">${step===1?'Continuar':'Enviar relato'}</button>`
+    : `<button onclick="go('home')" style="width:100%;padding:13px;border-radius:10px;border:none;background:var(--ink);color:#fff;font-size:14px;font-weight:600">Voltar ao mapa</button>`;
+  return `
+  <div class="mtop"><a class="back" href="javascript:void(0)" onclick="${step===1?"go('home')":"state.reportStep--;render()"}">${step===3?'✕':'←'}</a><span class="t">${step===3?'Enviado':'Novo relato'}</span></div>
+  <div id="rfScroll" style="flex-grow:1;overflow-y:auto;padding:18px 18px">${body}</div>
+  <div style="flex-shrink:0;padding:14px 18px 18px;border-top:1px solid var(--border)">${footer}</div>`;
+}
+function reportDoneHTML(pad){
+  const sus = rd && rd.done && rd.done.suspeita;
+  const sec = rd && rd.done && rd.done.seguranca;
+  const r = rd && rd.done && rd.done.id ? reports.find(x=>x.id===rd.done.id) : null;
+  return `
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:${pad}px">
+      <div style="width:60px;height:60px;border-radius:50%;background:var(--accent-bg);display:flex;align-items:center;justify-content:center;margin-bottom:16px">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="serif" style="font-size:20px;color:var(--ink);margin-bottom:8px">Relato enviado</div>
+      <div style="font-size:13px;color:#57534A;max-width:290px;line-height:1.5;margin-bottom:18px">${sus
+        ? 'Ele não aparece no mapa agora. Só entra numa zona agregada, com '+SUS_RULES.delayH+' h de atraso, se pelo menos '+SUS_RULES.min+' pessoas diferentes relatarem algo parecido na região em '+SUS_RULES.windowDays+' dias.'
+        : sec ? 'Ele não vira um ponto no mapa. Entra na zona de segurança da região com '+SEC_RULES.delayMin+' min de atraso, quando houver pelo menos '+SEC_RULES.min+' relatos de pessoas diferentes a até '+SEC_RULES.radius+' m. Ninguém é chamado para ir ao local confirmar.'
+        : 'Já está no mapa, em '+esc(userLoc.name)+'. Agora precisa de '+(r?r.needed:5)+' confirmações de quem estiver perto.'}</div>
+      ${r ? `<div class="repcard" style="text-align:left;width:100%;max-width:330px">
+        <div style="margin-bottom:8px"><span class="badge" style="color:${r.color};background:${r.bg}">${r.catLabel}</span></div>
+        ${reportDetailHTML(r,true)}</div>` : ''}
+    </div>`;
+}
+
+function screenValidateList(){
+  const cards = reports.filter(r=>r.cat!=='seguranca' && r.status!=='removido').sort((a,b)=>reportDist(a)-reportDist(b)).map(r=>{
+    const far = !isNear(r);
+    return `<div class="repcard" style="opacity:${far?0.6:1}">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <span class="badge" style="color:${r.color};background:${r.bg}">${r.catLabel}</span>
+        <span style="font-size:10.5px;color:var(--muted)">${r.time} · a ${fmtDist(reportDist(r))} de você</span>
+      </div>
+      <div style="margin-bottom:10px">${reportDetailHTML(r,true)}</div>
+      ${far ? '' : `<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="flex-grow:1;height:5px;border-radius:3px;background:#F0EAD8;overflow:hidden"><div style="width:${Math.min(100,r.confirms/r.needed*100)}%;height:100%;background:${r.color}"></div></div>
+        <span style="font-size:10.5px;color:var(--muted);white-space:nowrap">${r.confirms} de ${r.needed}</span>
+      </div>`}
+      ${voteControls(r,false)}
+    </div>`;
+  }).join('');
+  return `
+  <div class="mtop"><a class="back" href="javascript:void(0)" onclick="go('home')">←</a><span class="t">Confirmar relatos</span></div>
+  <div style="flex-grow:1;overflow-y:auto;padding:16px 18px">
+    <div style="background:var(--blue-bg);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--blue-ink);line-height:1.5">Você só confirma relatos a até ${NEAR_M} m de onde está agora. Cada pessoa tem um voto por relato.</div>
+    ${cards}
+  </div>`;
+}
+
+function screenValidateFocus(){
+  const r = reports.find(x=>x.id===state.focusReportId) || reports[0];
+  return `
+  <div class="mtop"><a class="back" href="javascript:void(0)" onclick="go('home')" aria-label="Voltar ao mapa">✕</a><span class="t">Confirmar relato</span></div>
+  <div style="flex-grow:1;overflow-y:auto;padding:20px 18px">
+    <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+      <span class="badge" style="color:${r.color};background:${r.bg}">${r.catLabel}</span><span style="font-size:10.5px;color:var(--muted)">${r.time}</span>
+    </div>
+    <div style="margin-bottom:16px">${reportDetailHTML(r,false)}</div>
+    <div class="mapwrap" style="height:170px;border-radius:14px;overflow:hidden;margin-bottom:8px"><div id="fmap" style="position:absolute;inset:0"></div></div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px">Você está a ${fmtDist(reportDist(r))} do relato. O círculo tracejado é o raio de ${NEAR_M} m para confirmar.</div>
+    <div style="background:var(--bg);border-radius:12px;padding:13px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+        <div style="flex-grow:1;height:5px;border-radius:3px;background:#E4DFD3;overflow:hidden"><div style="width:${Math.min(100,r.confirms/r.needed*100)}%;height:100%;background:var(--accent)"></div></div>
+        <span style="font-size:10.5px;color:var(--muted)">${r.confirms} de ${r.needed}</span>
+      </div>
+      <div style="font-size:11.5px;color:#57534A">${reportStatusLine(r)}</div>
+    </div>
+  </div>
+  <div style="flex-shrink:0;padding:14px 18px 18px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px">
+    ${voteControls(r,true)}
+    ${(r.myVote || !isNear(r) || r.status!=='pendente') ? `<button onclick="go('home')" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--ink);font-size:13.5px;font-weight:600">Voltar ao mapa</button>` : ''}
+  </div>`;
+}
+
+let feedFilter = 'perto';
+function feedItems(){
+  const withD = questions.map(q=>({q, d: q.lat!=null ? distM(userLoc,q) : null}));
+  if(feedFilter==='perto') return withD.filter(o=>o.d!==null && o.d<=FEED_NEAR_M).sort((a,b)=>a.d-b.d);
+  if(feedFilter==='semresp') return withD.filter(o=>o.q.answers.length===0);
+  return withD;
+}
+function topAnswer(q){
+  return q.answers.filter(a=>!a.reportedByMe && !a.hidden).sort((a,b)=>(b.up-b.down)-(a.up-a.down))[0] || null;
+}
+function feedCardHTML(o, big){
+  const q = o.q, ta = topAnswer(q), n = q.answers.length;
+  const cred = ta ? credibility(ta) : null;
+  return `
+    <div class="qcard" style="cursor:pointer" onclick="go('feedThread',{feedId:${q.id}})">
+      ${q.review?'<div class="rvtag">Em revisão · só você vê até um moderador aprovar</div>':''}<div class="loc">${PIN_SVG}<span>${esc(q.loc)}</span>${o.d!=null?`<span style="font-weight:500;color:var(--muted)">· a ${fmtDist(o.d)}</span>`:''}</div>
+      <div class="qtext" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(q.text)}</div>
+      ${ta ? `<div style="background:var(--bg);border-radius:9px;padding:9px 11px;margin-bottom:9px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase">Resposta mais apoiada</span><span class="credtag" style="color:${cred.color};background:${cred.bg}">${cred.label}</span></div>
+          <div style="font-size:12.5px;line-height:1.45;color:#57534A;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(ta.text)}</div></div>`
+        : `<div style="font-size:12px;color:var(--accent-ink);font-weight:600;margin-bottom:9px">Sem respostas ainda. Quem conhece a rua pode ajudar.</div>`}
+      <div class="meta"><span>${q.time}</span><span>${n} resposta${n===1?'':'s'}</span></div>
+    </div>`;
+}
+function screenFeed(){
+  const items = feedItems();
+  const tabs = [['perto','Perto de mim'],['todas','Todas'],['semresp','Sem resposta']];
+  const empty = feedFilter==='perto'
+    ? `Nenhuma pergunta a até ${fmtDist(FEED_NEAR_M)} de ${esc(userLoc.name)}. Veja "Todas" ou altere seu local.`
+    : feedFilter==='semresp' ? 'Todas as perguntas já têm resposta.' : 'Ainda não há perguntas.';
+  return `
+  <div class="mtop"><a class="back" href="javascript:void(0)" onclick="go('home')">←</a><span class="t">Perguntas do bairro</span>
+    <button class="mtopbtn" onclick="go('feedNew')">+ Nova</button></div>
+  <div style="flex-shrink:0;background:#fff;border-bottom:1px solid var(--border);padding:10px 18px 12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:12px;color:var(--muted)">
+      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Perto de <b style="color:var(--ink)">${esc(userLoc.name)}</b></span>
+      <button onclick="openLocSheet()" style="border:none;background:none;color:var(--accent-ink);font-size:12px;font-weight:600;text-decoration:underline;flex-shrink:0">alterar</button>
+    </div>
+    <div class="seg">${tabs.map(t=>`<button class="${feedFilter===t[0]?'on':''}" onclick="feedFilter='${t[0]}';render()">${t[1]}</button>`).join('')}</div>
+  </div>
+  <div style="flex-grow:1;overflow-y:auto;padding:14px 18px">
+    ${items.length ? items.map(o=>feedCardHTML(o)).join('') : `<div style="font-size:13px;color:var(--muted);line-height:1.5;padding:22px 6px;text-align:center">${empty}</div>`}
+  </div>
+  ${nav()}`;
+}
+
+function screenFeedThread(){
+  const q = questions.find(x=>x.id===state.feedId) || questions[0];
+  const answers = answersListHTML(q) || `<div style="font-size:12.5px;color:var(--muted)">Ainda ninguém respondeu. Seja a primeira pessoa a ajudar.</div>`;
+  return `
+  <div class="mtop"><a class="back" href="javascript:void(0)" onclick="go('feed')">←</a><span class="t">Pergunta</span></div>
+  <div style="flex-grow:1;overflow-y:auto;padding:18px">
+    <div class="loc" style="margin-bottom:8px;font-size:12px;font-weight:600;color:var(--accent-ink);display:flex;align-items:center;gap:6px">${PIN_SVG}<span>${esc(q.loc)}</span>${qDist(q)}</div>
+    ${q.lat!=null ? `<div class="mapwrap" style="height:120px;border-radius:12px;overflow:hidden;margin-bottom:12px"><div id="tmap" style="position:absolute;inset:0"></div></div>` : ''}
+    <div style="font-size:14.5px;line-height:1.55;margin-bottom:10px">${esc(q.text)}</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:18px">${q.time}</div>
+    <div style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Respostas</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.45">Apoie as respostas que batem com o que você conhece. Votos de contas com mais confiança pesam mais.</div>
+    ${answers}
+  </div>
+  <div style="flex-shrink:0;padding:12px 18px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end">
+    <textarea id="replyBox" class="field" style="flex-grow:1;height:44px;resize:none;padding:10px 12px" placeholder="Escreva uma resposta..."></textarea>
+    <button onclick="sendReply(${q.id})" style="flex-shrink:0;padding:11px 16px;border-radius:10px;border:none;background:var(--ink);color:#fff;font-size:13px;font-weight:600">Enviar</button>
+  </div>`;
+}
+function sendReply(qid){
+  const box = document.getElementById('replyBox');
+  const val = box.value.trim();
+  if(!val) return;
+  const q = questions.find(x=>x.id===qid);
+  q.answers.push({text:val, time:'agora', up:0, down:0, myVote:null, mine:true, reportedByMe:false});
+  box.value = '';
+  refreshAnswers();
+}
+
+function screenFeedNew(){
+  return `
+  <div class="mtop"><a class="back" href="javascript:void(0)" onclick="go('feed')">←</a><span class="t">Nova pergunta</span></div>
+  <div style="flex-grow:1;overflow-y:auto;padding:18px">
+    <label class="lbl2" for="fqCep">CEP <span style="font-weight:400;color:var(--muted)">(opcional)</span></label>
+    <input id="fqCep" class="field" inputmode="numeric" autocomplete="off" placeholder="00000-000" oninput="lookupCep(this,'fqLoc','fqCepStatus')" />
+    <div id="fqCepStatus" class="cepstatus">Informe o CEP para preencher o endereço automaticamente.</div>
+    <label class="lbl2" for="fqLoc">Rua, endereço ou bairro</label>
+    <input id="fqLoc" list="placesList" class="field" style="margin-bottom:6px" placeholder="Ex.: Rua Chile, Pelourinho" />
+    <button class="linkbtn" style="margin-bottom:16px" onclick="useMyLoc('fqLoc')">Usar meu local atual (${esc(userLoc.name)})</button>
+    <label class="lbl2" for="fqText">Sua pergunta</label>
+    <textarea id="fqText" class="field" style="height:100px;resize:none;margin-bottom:16px" placeholder="Ex.: alguém mora nessa rua e pode falar como é o movimento à noite?"></textarea>
+    <div class="privbox" style="margin-bottom:10px">${PRIV_SHORT}</div>
+    <div class="privbox" style="background:#FBF1E1;color:#7A5A22">${SAFETY_Q_HINT}</div>
+  </div>
+  <div style="flex-shrink:0;padding:14px 18px 18px;border-top:1px solid var(--border)">
+    <button onclick="submitFeedQuestion()" style="width:100%;padding:13px;border-radius:10px;border:none;background:var(--ink);color:#fff;font-size:14px;font-weight:600">Publicar pergunta</button>
+  </div>`;
+}
+function useMyLoc(id){
+  const el = document.getElementById(id);
+  if(el){ el.value = userLoc.name; }
+}
+function submitFeedQuestion(){
+  const loc = document.getElementById('fqLoc').value.trim() || 'Localização não informada';
+  const text = document.getElementById('fqText').value.trim();
+  if(!text) return;
+  const id = Math.max(...questions.map(q=>q.id)) + 1;
+  const review = isSafetyQuestion(text);
+  questions.unshift(Object.assign({id, loc, text, time:'agora', answers:[], mine:true, review}, coordsFor(loc)));
+  if(review){ modAdd({kind:'pergunta', reason:'seguranca', reports:0, auto:true, text, where:loc, ref:{qid:id}}); flash('Pergunta enviada para revisão. Ela aparece para os outros depois que um moderador aprovar.'); }
+  feedFilter = 'todas';
+  go('feed');
+}
+
+function screenProfile(){
+  return `
+  <div style="flex-shrink:0;background:var(--ink);padding:22px 20px 26px;display:flex;flex-direction:column;align-items:center;text-align:center">
+    <div style="width:60px;height:60px;border-radius:50%;background:var(--accent);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;margin-bottom:10px">DS</div>
+    <span class="serif" style="font-size:18px;color:#fff;font-weight:600">Sua conta</span>
+    <span style="font-size:11.5px;color:#9FC7B7;margin-top:2px">Membro desde março de 2026 · Barra, Salvador</span>
+  </div>
+  <div style="flex-grow:1;overflow-y:auto;padding:16px 20px">
+    <div style="background:#fff;border-radius:14px;padding:15px;margin-top:-22px;box-shadow:0 4px 14px rgba(20,18,15,.08);margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px">
+        <div><div style="font-size:11.5px;font-weight:600;color:#57534A;margin-bottom:3px">Confiança na comunidade</div>
+        <span style="font-size:9.5px;font-weight:700;letter-spacing:.03em;color:var(--accent-ink);background:var(--accent-bg);padding:3px 7px;border-radius:999px">GUARDIÃO DO BAIRRO</span></div>
+        <div style="text-align:right"><span style="font-size:20px;font-weight:700;color:var(--ink)">92%</span><div style="font-size:9.5px;color:var(--green)">↑ 3 pts este mês</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.5">Baseado em quanto seus relatos e confirmações batem com o resultado final da comunidade.</div>
+    </div>
+    <div style="display:flex;gap:9px;margin-bottom:18px">
+      <div style="flex:1;background:#fff;border:1px solid var(--border);border-radius:12px;padding:13px;text-align:center"><div style="font-size:18px;font-weight:700;color:var(--ink)">27</div><div style="font-size:10px;color:var(--muted);margin-top:2px">relatos</div></div>
+      <div style="flex:1;background:#fff;border:1px solid var(--border);border-radius:12px;padding:13px;text-align:center"><div style="font-size:18px;font-weight:700;color:var(--ink)">114</div><div style="font-size:10px;color:var(--muted);margin-top:2px">confirmações</div></div>
+      <div style="flex:1;background:#fff;border:1px solid var(--border);border-radius:12px;padding:13px;text-align:center"><div style="font-size:18px;font-weight:700;color:var(--ink)">9</div><div style="font-size:10px;color:var(--muted);margin-top:2px">respostas</div></div>
+    </div>
+    <div style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Privacidade e dados</div>
+    <div style="background:#fff;border-radius:12px;border:1px solid var(--border);overflow:hidden;margin-bottom:8px">
+      <button class="rowbtn" onclick="flash('Pedido registrado — você receberá seus dados por e-mail')"><span>Baixar meus dados</span><span style="color:#A79E86">›</span></button>
+      <button class="rowbtn danger" onclick="startDelete()"><span>Excluir minha conta</span><span style="color:#A79E86">›</span></button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">Você pode pedir uma cópia ou a exclusão dos seus dados a qualquer momento, conforme a LGPD.</div>
+    <button onclick="go('login')" style="display:block;width:100%;text-align:center;padding:12px;font-size:13px;color:var(--terra);font-weight:600;background:none;border:none">Sair da conta</button>
+  </div>
+  ${nav()}`;
+}
+
+function screenDelivery(){
+  return `
+  <div class="mtop" style="justify-content:space-between"><div style="display:flex;align-items:center;gap:12px"><a class="back" href="javascript:void(0)" onclick="go('home')">←</a><span class="t">Modo Entregador</span></div><span style="font-size:9.5px;font-weight:700;color:var(--ink);background:var(--accent);padding:4px 8px;border-radius:999px">ATIVO</span></div>
+  <div style="flex-grow:1;overflow-y:auto;padding:18px">
+    <div style="background:#fff;border-radius:14px;border:1px solid var(--border);padding:13px;margin-bottom:16px">
+      <div style="padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--text)">📍 Origem — sua localização atual</div>
+      <div style="padding:9px 0;font-size:13px;color:var(--text)">🎯 Destino da entrega</div>
+    </div>
+    <div style="background:var(--ink);border-radius:16px;padding:17px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><span class="serif" style="font-size:24px;color:#fff;font-weight:600">24 min</span><span style="font-size:12.5px;color:#9FC7B7">7,8 km</span></div>
+      <div style="font-size:11.5px;color:#9FC7B7;margin-bottom:14px">Considerando trânsito, alagamento, infraestrutura e segurança</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        ${[['Alagamentos','Nenhum'],['Trânsito','Moderado'],['Infraestrutura','Boa'],['Segurança','Estável']].map(([k,v])=>`<div style="background:var(--ink-2);border-radius:8px;padding:9px"><div style="font-size:9.5px;color:#9FC7B7;margin-bottom:2px">${k}</div><div style="font-size:12.5px;color:#fff;font-weight:600">${v}</div></div>`).join('')}
+      </div>
+    </div>
+    <div style="display:flex;gap:9px">
+      <button class="delivroute active" data-r="rapida" onclick="pickDeliv('rapida')" style="flex:1;padding:10px 0;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:12px">Rota mais rápida</button>
+      <button class="delivroute" data-r="curta" onclick="pickDeliv('curta')" style="flex:1;padding:10px 0;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:12px">Mais curta</button>
+    </div>
+  </div>
+  <div style="flex-shrink:0;padding:14px 18px 18px;border-top:1px solid var(--border)">
+    <button onclick="showToast('Corrida iniciada — boa entrega!','delivery')" style="width:100%;padding:13px;border-radius:10px;border:none;background:var(--accent);color:var(--ink);font-size:14px;font-weight:700">Iniciar corrida</button>
+  </div>
+  <div id="toast" class="toast"></div>`;
+}
+function pickDeliv(r){
+  document.querySelectorAll('.delivroute').forEach(b=>b.classList.toggle('active', b.dataset.r===r));
+}
+
+/* ---------- RESPOSTAS: credibilidade, votos e denúncia ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const ICON_UP = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 11v9H4v-9h3Zm0 0 4-7c1.5 0 2.5 1 2.2 2.6L12.8 10H19a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17.9 20H7" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+const ICON_DOWN = ICON_UP.replace('<svg ', '<svg style="transform:rotate(180deg)" ');
+
+function credibility(a){
+  const total = a.up + a.down;
+  if(total < 3) return {label:'Poucas avaliações', color:'#6E6858', bg:'#F0EAD8'};
+  const ratio = a.up / total;
+  if(ratio >= 0.75) return {label:'Bem avaliado', color:'#2F5F47', bg:'#E3F0E8'};
+  if(ratio <= 0.4) return {label:'Contestado', color:'#9B4A2E', bg:'#F6E7E1'};
+  return {label:'Opiniões divididas', color:'#8A6A34', bg:'#FBF1E1'};
+}
+function answerHTML(qid, idx, a){
+  if(a.reportedByMe){
+    return `<div class="abub" style="background:#F0EAD8;color:#8A8474;font-size:12px">Você denunciou esta resposta. Nossa equipe vai analisar e você não a verá mais.</div>`;
+  }
+  const c = credibility(a);
+  const upOn = a.myVote==='up', downOn = a.myVote==='down';
+  const actions = a.mine
+    ? `<div class="actions" style="color:var(--muted);font-size:11.5px">${a.up} apoiam · ${a.down} discordam</div>`
+    : `<div class="actions">
+        <button class="vbtn ${upOn?'on-up':''}" title="Apoiar" aria-pressed="${upOn}" onclick="voteAnswer(${qid},${idx},'up')">${ICON_UP} ${a.up}</button>
+        <button class="vbtn ${downOn?'on-down':''}" title="Discordar" aria-pressed="${downOn}" onclick="voteAnswer(${qid},${idx},'down')">${ICON_DOWN} ${a.down}</button>
+        <button class="rbtn" onclick="openReportAnswer(${qid},${idx})">Denunciar</button>
+      </div>`;
+  return `<div class="abub">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span class="credtag" style="color:${c.color};background:${c.bg}">${c.label}</span>
+      ${a.mine?'<span style="font-size:10.5px;color:var(--muted)">Sua resposta</span>':''}
+    </div>
+    <div>${esc(a.text)}</div>
+    <div class="atime">${a.time}</div>
+    ${actions}
+  </div>`;
+}
+function answersListHTML(q){
+  const key = o => o.a.reportedByMe ? -999 : o.a.up - o.a.down;
+  return q.answers
+    .map((a,i)=>({a,i}))
+    .filter(o=>!o.a.hidden)
+    .sort((x,y)=>key(y)-key(x))
+    .map(o=>answerHTML(q.id,o.i,o.a))
+    .join('');
+}
+function voteAnswer(qid, idx, dir){
+  const q = questions.find(x=>x.id===qid);
+  const a = q && q.answers[idx];
+  if(!a || a.mine) return;
+  if(a.myVote===dir){ a[dir]--; a.myVote=null; }
+  else { if(a.myVote){ a[a.myVote]--; } a[dir]++; a.myVote=dir; }
+  refreshAnswers();
+}
+function refreshAnswers(){
+  if(state.platform==='desktop'){ renderDesktopFeed(); return; }
+  if(state.view!=='feedThread') return;
+  const sc = document.querySelector('#view > div:nth-child(2)');
+  const top = sc ? sc.scrollTop : 0;
+  const rb = document.getElementById('replyBox');
+  const val = rb ? rb.value : '';
+  render();
+  const sc2 = document.querySelector('#view > div:nth-child(2)');
+  if(sc2) sc2.scrollTop = top;
+  const rb2 = document.getElementById('replyBox');
+  if(rb2) rb2.value = val;
+}
+function flash(msg){
+  const t = document.getElementById(state.platform==='desktop' ? 'dflash' : 'flash');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(flash._t);
+  flash._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+const reportReasons = [
+  ['falsa','Informação falsa ou enganosa'],
+  ['ofensiva','Ofensivo, discriminatório ou ameaçador'],
+  ['dados','Expõe dados pessoais de alguém'],
+  ['spam','Spam ou propaganda'],
+  ['outro','Outro motivo'],
+];
+let reportDraft = {qid:null, idx:null, reason:null, step:1};
+
+function reportContent(){
+  if(reportDraft.step===2){
+    return {
+      body: `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 8px 8px">
+        <div style="width:56px;height:56px;border-radius:50%;background:var(--accent-bg);display:flex;align-items:center;justify-content:center;margin-bottom:14px">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="serif" style="font-size:18px;color:var(--ink);margin-bottom:6px">Denúncia enviada</div>
+        <div style="font-size:13px;color:#57534A;line-height:1.5">Um moderador vai analisar em até 24 h (2 h para dados pessoais ou ofensa). Você não verá mais essa resposta.</div>
+      </div>`,
+      footer: `<button onclick="closeReport()" style="width:100%;padding:12px;border-radius:10px;border:none;background:var(--ink);color:#fff;font-size:13.5px;font-weight:600">Fechar</button>`
+    };
+  }
+  const q = questions.find(x=>x.id===reportDraft.qid);
+  const a = q.answers[reportDraft.idx];
+  const ready = !!reportDraft.reason;
+  return {
+    body: `<div class="serif" style="font-size:18px;color:var(--ink);margin-bottom:6px">Denunciar resposta</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.45">Quem escreveu a resposta não fica sabendo quem denunciou. Com 3 denúncias, a resposta fica oculta até um moderador decidir.</div>
+      <div style="background:var(--bg);border-radius:10px;padding:10px 12px;font-size:12px;color:#57534A;margin-bottom:14px;line-height:1.45;max-height:66px;overflow:hidden">“${esc(a.text)}”</div>
+      ${reportReasons.map(r=>`<button class="reasonbtn ${reportDraft.reason===r[0]?'selected':''}" onclick="reportDraft.reason='${r[0]}';renderReportUI()">${r[1]}</button>`).join('')}`,
+    footer: `<div style="display:flex;gap:8px">
+      <button onclick="closeReport()" style="flex:1;padding:12px 0;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:13px;color:#57534A">Cancelar</button>
+      <button ${ready?'':'disabled'} onclick="submitReport()" style="flex:1;padding:12px 0;border-radius:10px;border:none;background:var(--ink);color:#fff;font-size:13px;font-weight:600;opacity:${ready?1:.45};cursor:${ready?'pointer':'not-allowed'}">Enviar denúncia</button>
+    </div>`
+  };
+}
+function renderReportUI(){
+  if(state.platform==='desktop'){ renderModal(); return; }
+  const c = reportContent();
+  document.getElementById('sheetBox').innerHTML = `<div style="width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 14px"></div>${c.body}<div style="margin-top:16px">${c.footer}</div>`;
+}
+function openReportAnswer(qid, idx){
+  reportDraft = {qid, idx, reason:null, step:1};
+  if(state.platform==='desktop'){
+    modal = {open:true, type:'reportAnswer', step:1, cat:null, sev:'media', loc:'', qtext:''};
+    document.getElementById('modalOverlay').classList.add('show');
+  } else {
+    document.getElementById('sheetOverlay').classList.add('show');
+  }
+  renderReportUI();
+}
+function closeOverlays(){
+  document.getElementById('sheetOverlay').classList.remove('show');
+  document.getElementById('modalOverlay').classList.remove('show');
+  modal.open = false;
+}
+function closeReport(){ closeOverlays(); refreshAnswers(); }
+function submitReport(){
+  if(!reportDraft.reason) return;
+  const q = questions.find(x=>x.id===reportDraft.qid);
+  q.answers[reportDraft.idx].reportedByMe = true;
+  const ex = modQueue.find(i=>i.ref && i.ref.qid===q.id && i.ref.idx===reportDraft.idx);
+  if(ex) ex.reports++;
+  else modAdd({kind:'resposta', reason:reportDraft.reason, reports:1, text:q.answers[reportDraft.idx].text, where:q.loc, ref:{qid:q.id, idx:reportDraft.idx}});
+  reportDraft.step = 2;
+  renderReportUI();
+}
+
+/* ---------- EXCLUIR CONTA (LGPD) ---------- */
+let del = {step:1, content:'anon', confirmText:''};
+function delReady(){ return del.confirmText.trim().toUpperCase()==='EXCLUIR'; }
+function syncDelButtons(){
+  const r = delReady();
+  document.querySelectorAll('.delbtn').forEach(b=>{ b.disabled=!r; b.style.opacity=r?1:.45; b.style.cursor=r?'pointer':'not-allowed'; });
+}
+function deleteBtn(){
+  const r = delReady();
+  return `<button class="delbtn" ${r?'':'disabled'} onclick="confirmDelete()" style="width:100%;padding:12px;border-radius:10px;border:none;background:var(--terra);color:#fff;font-size:14px;font-weight:600;opacity:${r?1:.45};cursor:${r?'pointer':'not-allowed'}">Excluir minha conta</button>`;
+}
+function deleteBodyHTML(withTitle){
+  const opt = (id,label,desc)=>`<button class="reasonbtn ${del.content===id?'selected':''}" onclick="del.content='${id}';renderDeleteUI()"><span style="display:block;font-size:13px;font-weight:600">${label}</span><span style="display:block;font-size:11.5px;font-weight:400;color:var(--muted);margin-top:3px;line-height:1.4">${desc}</span></button>`;
+  return `${withTitle?'<div class="serif" style="font-size:18px;color:var(--ink);margin-bottom:10px">Excluir minha conta</div>':''}
+    <div style="font-size:13px;color:#57534A;line-height:1.55;margin-bottom:16px">Seu e-mail e seu histórico de confiança serão apagados. <strong style="color:var(--text)">Essa ação não pode ser desfeita.</strong></div>
+    <div style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">O que fazer com o que você publicou</div>
+    ${opt('anon','Manter o conteúdo, sem vínculo com a conta','Seus relatos, perguntas e respostas continuam visíveis. O vínculo com a sua conta é apagado.')}
+    ${opt('apagar','Apagar tudo','Seus relatos, perguntas e respostas também são removidos.')}
+    <div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin:4px 0 16px">Os registros de acesso (data, hora e IP) ficam guardados, lacrados, até completar 6 meses, como exige o Marco Civil da Internet. Depois são apagados.</div>
+    <label class="lbl2" for="delConfirm">Digite EXCLUIR para confirmar</label>
+    <input id="delConfirm" class="field" autocomplete="off" placeholder="EXCLUIR" value="${esc(del.confirmText)}" oninput="del.confirmText=this.value;syncDelButtons()"/>`;
+}
+function deleteDoneHTML(){
+  return `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:50px 14px 10px">
+    <div style="width:60px;height:60px;border-radius:50%;background:var(--accent-bg);display:flex;align-items:center;justify-content:center;margin-bottom:16px">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="serif" style="font-size:19px;color:var(--ink);margin-bottom:8px">Conta excluída</div>
+    <div style="font-size:13px;color:#57534A;line-height:1.5;max-width:280px">Seus dados de cadastro foram removidos e você foi desconectado.</div>
+  </div>`;
+}
+function startDelete(){
+  del = {step:1, content:'anon', confirmText:''};
+  if(state.platform==='desktop'){
+    modal = {open:true, type:'deleteAccount', step:1, cat:null, sev:'media', loc:'', qtext:''};
+    document.getElementById('modalOverlay').classList.add('show');
+    renderModal();
+  } else { go('deleteAccount'); }
+}
+function confirmDelete(){ if(!delReady()) return; del.step = 2; renderDeleteUI(); }
+function renderDeleteUI(){ if(state.platform==='desktop') renderModal(); else render(); }
+function finishDelete(){ closeOverlays(); resetAll(); }
+function screenDeleteAccount(){
+  if(del.step===2){
+    return `<div class="mtop"><span class="t">Conta excluída</span></div>
+    <div style="flex-grow:1;overflow-y:auto;padding:18px">${deleteDoneHTML()}</div>
+    <div style="flex-shrink:0;padding:14px 18px 18px;border-top:1px solid var(--border)"><button onclick="finishDelete()" style="width:100%;padding:13px;border-radius:10px;border:none;background:var(--ink);color:#fff;font-size:14px;font-weight:600">Voltar ao início</button></div>`;
+  }
+  return `<div class="mtop"><a class="back" href="javascript:void(0)" onclick="go('profile')">←</a><span class="t">Excluir conta</span></div>
+  <div style="flex-grow:1;overflow-y:auto;padding:18px">${deleteBodyHTML(false)}</div>
+  <div style="flex-shrink:0;padding:14px 18px 18px;border-top:1px solid var(--border)">${deleteBtn()}</div>`;
+}
+function toggleAcct(e){ e.stopPropagation(); document.getElementById('acctMenu').classList.toggle('show'); }
+document.addEventListener('click', ()=>{ const m=document.getElementById('acctMenu'); if(m) m.classList.remove('show'); });
+
+/* ---------- MODAL DESKTOP: wrapper dos novos tipos ---------- */
+function renderModal(){
+  const body = document.getElementById('modalBody');
+  const footer = document.getElementById('modalFooter');
+  if(modal.type==='reportAnswer'){
+    const c = reportContent(); body.innerHTML = c.body; footer.innerHTML = c.footer; return;
+  }
+  if(modal.type==='deleteAccount'){
+    if(del.step===2){
+      body.innerHTML = deleteDoneHTML();
+      footer.innerHTML = `<button onclick="finishDelete()" style="width:100%;padding:12px;border-radius:8px;border:none;background:var(--ink);color:#fff;font-size:13.5px;font-weight:600">Voltar ao início</button>`;
+    } else {
+      body.innerHTML = deleteBodyHTML(true);
+      footer.innerHTML = `<div style="display:flex;gap:8px"><button onclick="closeOverlays()" style="flex:1;padding:12px 0;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:13px;color:#57534A">Cancelar</button><div style="flex:1">${deleteBtn()}</div></div>`;
+    }
+    return;
+  }
+  renderModalBase();
+}
+
+/* ---------- CEP (ViaCEP) ---------- */
+const cepAuto = {};
+function maskCep(v){
+  const d = v.replace(/\D/g,'').slice(0,8);
+  return d.length>5 ? d.slice(0,5)+'-'+d.slice(5) : d;
+}
+async function lookupCep(inputEl, locId, statusId){
+  inputEl.value = maskCep(inputEl.value);
+  const d = inputEl.value.replace(/\D/g,'');
+  const st = document.getElementById(statusId);
+  const setSt = (msg,color)=>{ st.textContent = msg; st.style.color = color || 'var(--muted)'; };
+  if(d.length===0){ setSt('Informe o CEP para preencher o endereço automaticamente.'); return; }
+  if(d.length<8){ setSt('Digite os 8 dígitos do CEP.'); return; }
+  setSt('Buscando endereço…');
+  try{
+    const r = await fetch('https://viacep.com.br/ws/'+d+'/json/');
+    if(!r.ok) throw new Error('http');
+    const j = await r.json();
+    if(j.erro){ setSt('CEP não encontrado. Confira os números ou preencha o endereço abaixo.', 'var(--terra)'); return; }
+    const cityUf = j.localidade ? (j.uf ? j.localidade+' - '+j.uf : j.localidade) : '';
+    const txt = [j.logradouro, j.bairro, cityUf].filter(Boolean).join(', ');
+    const loc = document.getElementById(locId);
+    if(loc && (!loc.value.trim() || loc.value===cepAuto[locId])){ loc.value = txt; cepAuto[locId] = txt; }
+    setSt('Endereço preenchido a partir do CEP. Você pode ajustar o texto.', 'var(--green)');
+  }catch(e){
+    setSt('Não foi possível consultar o CEP agora. Preencha o endereço manualmente.', 'var(--terra)');
+  }
+}
+
+/* ---------- LOCAIS E DISTÂNCIAS ---------- */
+/* Coordenadas de referência aproximadas (centro de cada bairro/ponto), só para o protótipo. */
+const PLACES = [
+  {name:'Pelourinho',              lat:-12.9714, lng:-38.5124},
+  {name:'Terreiro de Jesus',       lat:-12.9737, lng:-38.5105},
+  {name:'Campo Grande',            lat:-12.9877, lng:-38.5185},
+  {name:'Barra',                   lat:-13.0107, lng:-38.5329},
+  {name:'Ladeira da Barra',        lat:-13.0030, lng:-38.5290},
+  {name:'Ondina',                  lat:-13.0025, lng:-38.5095},
+  {name:'Federação',               lat:-13.0003, lng:-38.5052},
+  {name:'Rio Vermelho',            lat:-13.0131, lng:-38.4903},
+  {name:'Brotas',                  lat:-12.9878, lng:-38.4960},
+  {name:'Iguatemi',                lat:-12.9795, lng:-38.4528},
+  {name:'Pituba',                  lat:-13.0058, lng:-38.4528},
+  {name:'Itapuã',                  lat:-12.9530, lng:-38.3590},
+];
+const USER0 = {name:'Pelourinho, Salvador', lat:-12.9722, lng:-38.5118};
+let userLoc = Object.assign({mode:'gps'}, USER0);
+const NEAR_M = 300;            /* raio para confirmar um relato */
+const FEED_NEAR_M = 5000;      /* "perto de mim" nas perguntas */
+
+const norm = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+function distM(a,b){
+  const R=6371000, t=Math.PI/180, dLa=(b.lat-a.lat)*t, dLn=(b.lng-a.lng)*t;
+  const s=Math.sin(dLa/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dLn/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+function fmtDist(m){
+  return m<1000 ? (Math.max(10,Math.round(m/10)*10))+' m' : (m/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' km';
+}
+function nearestPlace(p){
+  let best=null, bd=Infinity;
+  PLACES.forEach(x=>{ const d=distM(p,x); if(d<bd){bd=d;best=x;} });
+  return {place:best, d:bd};
+}
+function coordsFor(text){
+  const t = norm(text);
+  if(!t) return {};
+  if(t===norm(userLoc.name)) return {lat:userLoc.lat, lng:userLoc.lng};
+  const hit = PLACES.slice().sort((a,b)=>b.name.length-a.name.length).find(p=>t.includes(norm(p.name)));
+  return hit ? {lat:hit.lat, lng:hit.lng} : {};
+}
+function qDist(q){
+  return q.lat!=null ? ` <span style="font-weight:500;color:var(--muted)">· a ${fmtDist(distM(userLoc,q))}</span>` : '';
+}
+const PIN_SVG = `<svg width="11" height="14" viewBox="0 0 24 32" fill="none" aria-hidden="true" style="flex-shrink:0"><path d="M12 1.5C6.2 1.5 2 5.8 2 11.2 2 18.5 12 30 12 30s10-11.5 10-18.8C22 5.8 17.8 1.5 12 1.5Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="12" cy="11" r="3.4" fill="currentColor"/></svg>`;
+
+const CAT_COLOR = {seguranca:'#B7791F', alagamento:'#2B6CB0', transito:'#6B5CA5', infra:'#5F6B7A', ruido:'#9B4A2E', transporte:'#4A7C63'};
+const CAT_BG    = {seguranca:'#FBF1E1', alagamento:'#E7EFF8', transito:'#EFEBF7', infra:'#EEF0F3', ruido:'#F6E7E1', transporte:'#E3F0E8'};
+const CAT_NAME  = {seguranca:'Segurança', alagamento:'Alagamento', transito:'Trânsito', infra:'Infraestrutura', ruido:'Ruído', transporte:'Transporte'};
+
+/* Pins de exemplo, além dos relatos que podem ser confirmados. */
+const EXTRA_PINS = [
+  {id:'x1', cat:'infra',      lat:-13.0120, lng:-38.4925, text:'Buraco grande na via, perto do cruzamento.', time:'há 2 dias'},
+  {id:'x2', cat:'ruido',      lat:-13.0138, lng:-38.4880, text:'Som alto recorrente em bar, depois da meia-noite.', time:'há 1 dia'},
+  {id:'x3', cat:'alagamento', lat:-13.0035, lng:-38.5285, text:'Água acumulada na descida após chuva forte.', time:'há 3 h'},
+  {id:'x4', cat:'transito',   lat:-12.9800, lng:-38.4560, text:'Fila de carros na entrada do shopping.', time:'há 20 min'},
+  {id:'x5', cat:'infra',      lat:-13.0062, lng:-38.4585, text:'Iluminação apagada em trecho de calçada.', time:'há 1 dia'},
+];
+function mapPins(){
+  return reports.filter(r=>r.cat!=='seguranca' && r.status!=='removido').map(r=>Object.assign({}, r, {id:'r'+r.id, rid:r.id})).concat(EXTRA_PINS.filter(p=>p.cat!=='seguranca'));
+}
+
+/* ---------- RELATOS: votos (uma pessoa, um voto) ---------- */
+function reportDist(r){ return distM(userLoc, r); }
+function isNear(r){ return reportDist(r) <= NEAR_M; }
+function nearestPending(){
+  return reports.filter(r=>r.status==='pendente' && r.cat!=='seguranca' && !r.myVote && !r.mine && isNear(r))
+    .sort((a,b)=>reportDist(a)-reportDist(b))[0] || null;
+}
+function recomputeStatus(r){
+  r.status = r.confirms>=r.needed ? 'confirmado' : (r.refutes>=r.needed ? 'refutado' : 'pendente');
+}
+function voteReport(id, kind){
+  const r = reports.find(x=>x.id===id);
+  if(!r) return;
+  if(!isNear(r)){ flash('Aproxime-se do local (até '+NEAR_M+' m) para votar.'); return; }
+  if(r.myVote===kind){                         /* clicar de novo desfaz */
+    if(kind==='confirm') r.confirms--; else r.refutes--;
+    r.myVote = null;
+  } else {
+    if(!r.myVote && r.status!=='pendente') return;   /* já decidido pela comunidade */
+    if(r.myVote==='confirm') r.confirms--;
+    if(r.myVote==='refute') r.refutes--;
+    if(kind==='confirm') r.confirms++; else r.refutes++;
+    r.myVote = kind;
+  }
+  recomputeStatus(r);
+  refreshReportViews();
+  flash(r.myVote==='confirm' ? 'Obrigado por confirmar!' : r.myVote==='refute' ? 'Marcado como não procedente.' : 'Voto desfeito.');
+}
+function refreshReportViews(){
+  if(state.platform==='desktop'){
+    if(maps.desktop){ renderPins(maps.desktop,'desktop'); }
+    renderRegionPanel(regionSel);
+  } else {
+    render();
+  }
+}
+function reportStatusLine(r){
+  if(r.status==='confirmado') return 'Confirmado pela comunidade ✓';
+  if(r.status==='refutado') return 'Marcado como não procedente pela comunidade';
+  const falta = r.needed-r.confirms;
+  return r.confirms+' confirmam · '+r.refutes+' contestam · faltam '+falta;
+}
+function voteControls(r, big){
+  const near = isNear(r);
+  const pad = big ? '13px 0' : '9px 0';
+  const fs = big ? '13.5px' : '12.5px';
+  if(r.mine){
+    return `<div style="font-size:12px;color:#57534A;line-height:1.45">Seu relato. Quem estiver a até ${NEAR_M} m pode confirmar ou contestar.</div>`;
+  }
+  if(!near){
+    return `<div style="font-size:11.5px;color:var(--muted);line-height:1.45">Você está a ${fmtDist(reportDist(r))}. Aproxime-se (até ${NEAR_M} m) para poder confirmar.</div>`;
+  }
+  if(r.myVote){
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <span style="font-size:12.5px;font-weight:600;color:${r.myVote==='confirm'?'var(--ok,#2F5F47)':'#57534A'}">${r.myVote==='confirm'?'Você confirmou este relato ✓':'Você marcou como não procede'}</span>
+      <button onclick="voteReport(${r.id},'${r.myVote}')" style="border:none;background:none;color:var(--accent-ink);font-size:12px;font-weight:600;text-decoration:underline">Desfazer</button></div>`;
+  }
+  if(r.status!=='pendente'){
+    return `<div style="font-size:12px;color:#57534A">${reportStatusLine(r)}</div>`;
+  }
+  return `<div style="display:flex;gap:8px">
+    <button onclick="voteReport(${r.id},'refute')" style="flex:1;padding:${pad};border-radius:9px;border:1px solid var(--border);background:#fff;color:#57534A;font-size:${fs}">Não procede</button>
+    <button onclick="voteReport(${r.id},'confirm')" style="flex:1;padding:${pad};border-radius:9px;border:none;background:var(--ink);color:#fff;font-size:${fs};font-weight:600">Confirmo</button></div>`;
+}
+
+/* ---------- MAPA (Leaflet; tiles do OpenStreetMap quando o ambiente deixa carregar) ---------- */
+const maps = {mobile:null, desktop:null, focus:null, thread:null};
+/* Provedores do mapa-base, na ordem de tentativa. Nenhum exige chave de API.
+   O CARTO foi removido: passou a exigir chave e devolve tiles com marca d'água. */
+const OFM_ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Dados © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const TILE_PROVIDERS = [
+  {name:'OpenFreeMap', type:'vector', style:'https://tiles.openfreemap.org/styles/liberty'},
+  {name:'OpenStreetMap', type:'raster', url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opts:{maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}},
+];
+function mapsOK(){ return typeof L !== 'undefined'; }
+
+function pinIcon(color, dim){
+  return L.divIcon({className:'svpin', iconSize:[30,38], iconAnchor:[15,38], popupAnchor:[0,-34],
+    html:`<svg width="30" height="38" viewBox="0 0 31 48" style="opacity:${dim?0.55:1}"><path d="M15.5 0C7 0 0 6.7 0 15c0 11 15.5 33 15.5 33S31 26 31 15C31 6.7 24 0 15.5 0Z" fill="${color}"/><circle cx="15.5" cy="15" r="6" fill="#fff"/></svg>`});
+}
+
+function createMap(el, o){
+  o = o || {};
+  const interactive = o.interactive !== false;
+  const map = L.map(el, {
+    center:o.center, zoom:o.zoom, zoomSnap:0.5, zoomAnimation:interactive, fadeAnimation:interactive, markerZoomAnimation:interactive,
+    zoomControl: interactive && o.zoomControl!==false,
+    attributionControl:true,
+    dragging:interactive, scrollWheelZoom:interactive ? 'center' : false,
+    doubleClickZoom:interactive, boxZoom:false, keyboard:interactive, touchZoom:interactive, tap:false
+  });
+  map.attributionControl.setPrefix(false);
+  if(interactive && o.zoomControl!==false && o.zoomPos) map.zoomControl.setPosition(o.zoomPos);
+  const m = {map, el, mode:'loading', pinLayer:L.layerGroup().addTo(map), userLayer:L.layerGroup().addTo(map), labelLayer:L.layerGroup()};
+
+  const stat = document.createElement('div');
+  stat.className = 'mapstat';
+  if(interactive) el.appendChild(stat);
+
+  /* rótulos de bairro: só aparecem quando os tiles não carregam */
+  PLACES.forEach(p=>{
+    L.marker([p.lat,p.lng], {interactive:false, keyboard:false, icon:L.divIcon({className:'plabel', iconSize:[0,0], html:`<span>${esc(p.name)}</span>`})}).addTo(m.labelLayer);
+  });
+
+  function setMode(mode){
+    if(m.dead || m.mode===mode) return;
+    m.mode = mode;
+    el.classList.toggle('mode-offline', mode==='offline');
+    stat.textContent = mode==='osm' ? 'Mapa: '+m.provider : mode==='offline' ? 'Mapa-base bloqueado aqui. Abra o arquivo no navegador.' : '';
+    map.attributionControl.getContainer().style.display = mode==='osm' ? '' : 'none';
+    if(mode==='offline') m.labelLayer.addTo(map); else map.removeLayer(m.labelLayer);
+  }
+  let ok=0, bad=0, idx=0, tl=null, failed=false;
+  function useProvider(i){
+    if(m.dead) return;
+    if(tl){ try{ map.removeLayer(tl); }catch(e){} tl=null; }
+    if(i>=TILE_PROVIDERS.length){ setMode('offline'); return; }
+    idx = i; bad = 0; failed = false;
+    const pv = TILE_PROVIDERS[i];
+    const next = ()=>{ if(!failed && !ok){ failed = true; useProvider(idx+1); } };
+    clearTimeout(m.timer);
+    if(pv.type==='vector'){
+      if(typeof maplibregl==='undefined' || !L.maplibreGL){ useProvider(i+1); return; }
+      try{
+        tl = L.maplibreGL({style:pv.style, attributionControl:{customAttribution:OFM_ATTR}}).addTo(map);
+        const gl = tl.getMaplibreMap();
+        gl.on('load', ()=>{ ok++; m.provider = pv.name; setMode('osm'); });
+        gl.on('error', next);
+      }catch(e){ useProvider(i+1); return; }
+      m.timer = setTimeout(next, 8000);
+    } else {
+      tl = L.tileLayer(pv.url, Object.assign({}, pv.opts, {referrerPolicy:'strict-origin-when-cross-origin'})).addTo(map);
+      tl.on('tileload', ()=>{ ok++; m.provider = pv.name; setMode('osm'); });
+      tl.on('tileerror', ()=>{ bad++; if(!ok && bad>=2) next(); });
+      m.timer = setTimeout(next, 4000);
+    }
+  }
+  useProvider(0);
+  return m;
+}
+function destroyMap(k){
+  const m = maps[k];
+  if(m){ m.dead = true; clearTimeout(m.timer); try{ m.map.stop(); m.map._onZoomTransitionEnd=function(){}; m.map.remove(); }catch(e){} maps[k]=null; }
+}
+
+function drawUser(m, withRadius){
+  m.userLayer.clearLayers();
+  if(withRadius!==false) L.circle([userLoc.lat,userLoc.lng], {radius:NEAR_M, color:'#B7791F', weight:1, dashArray:'4 4', fillColor:'#B7791F', fillOpacity:0.07, interactive:false}).addTo(m.userLayer);
+  L.circleMarker([userLoc.lat,userLoc.lng], {radius:7, color:'#fff', weight:2.5, fillColor:'#12312B', fillOpacity:1, interactive:false}).addTo(m.userLayer);
+}
+
+function popupHTML(p, plat){
+  const d = distM(userLoc, p);
+  let h = `<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:6px">
+      <span class="badge" style="color:${CAT_COLOR[p.cat]==='#B7791F'?'#7A5A22':CAT_COLOR[p.cat]};background:${CAT_BG[p.cat]}">${CAT_NAME[p.cat].toUpperCase()}</span>
+      <span style="font-size:10.5px;color:#6E6858">${p.time} · a ${fmtDist(d)}</span></div>
+    <div style="margin-bottom:8px">${reportDetailHTML(p,true)}</div>`;
+  if(p.rid){
+    const r = reports.find(x=>x.id===p.rid);
+    h += `<div style="height:5px;border-radius:3px;background:#F0EAD8;overflow:hidden;margin-bottom:6px"><div style="width:${Math.min(100,r.confirms/r.needed*100)}%;height:100%;background:${CAT_COLOR[r.cat]}"></div></div>
+      <div style="font-size:11px;color:#6E6858;margin-bottom:8px">${reportStatusLine(r)}</div>`;
+    if(plat==='mobile'){
+      h += isNear(r) && !r.myVote && !r.mine && r.status==='pendente'
+        ? `<button class="pbtn" onclick="go('validateFocus',{focusReportId:${r.id}})">Abrir para confirmar</button>`
+        : voteControls(r,false);
+    } else {
+      h += voteControls(r,false);
+    }
+  } else {
+    h += `<div style="font-size:11px;color:#6E6858">Relato de exemplo do protótipo</div>`;
+  }
+  return h;
+}
+function renderPins(m, plat){
+  if(!m) return;
+  m.pinLayer.clearLayers();
+  drawSecZones(m);
+  mapPins().filter(p=>layerState[p.cat]).forEach(p=>{
+    const dim = p.rid ? (reports.find(x=>x.id===p.rid).status!=='pendente') : false;
+    L.marker([p.lat,p.lng], {icon:pinIcon(CAT_COLOR[p.cat], dim), riseOnHover:true})
+      .bindPopup(()=>popupHTML(p, plat), {maxWidth:260, minWidth:210})
+      .addTo(m.pinLayer);
+  });
+}
+
+/* mapa da home (mobile) */
+function initMobileMap(el){
+  const m = createMap(el, {center:[userLoc.lat,userLoc.lng], zoom:15, zoomControl:false});
+  maps.mobile = m;
+  renderPins(m,'mobile');
+  drawUser(m);
+  m.map.on('click', e=>{ if(state.pickingLoc){ const ll=e.latlng; setTimeout(()=>pickLocFromMap(ll),0); } });
+  if(state.pickingLoc) el.classList.add('picking');
+}
+function recenterMap(){
+  if(maps.mobile) maps.mobile.map.flyTo([userLoc.lat,userLoc.lng], 15, {duration:0.6});
+}
+/* mini mapa da tela de confirmar */
+function initFocusMap(el){
+  const r = reports.find(x=>x.id===state.focusReportId) || reports[0];
+  const m = createMap(el, {center:[r.lat,r.lng], zoom:16, interactive:false});
+  maps.focus = m;
+  drawUser(m);
+  L.marker([r.lat,r.lng], {icon:pinIcon(CAT_COLOR[r.cat]), interactive:false}).addTo(m.pinLayer);
+  const fb = L.latLng(userLoc.lat,userLoc.lng).toBounds(NEAR_M*2.3); fb.extend([r.lat,r.lng]);
+  m.map.fitBounds(fb, {padding:[8,8], animate:false});
+  L.polyline([[userLoc.lat,userLoc.lng],[r.lat,r.lng]], {color:'#12312B', weight:2, dashArray:'3 6', interactive:false}).addTo(m.pinLayer);
+}
+/* mini mapa da pergunta */
+function initThreadMap(el){
+  const q = questions.find(x=>x.id===state.feedId) || questions[0];
+  if(q.lat==null) return;
+  const m = createMap(el, {center:[q.lat,q.lng], zoom:15, interactive:false});
+  maps.thread = m;
+  L.marker([q.lat,q.lng], {icon:pinIcon('#12312B'), interactive:false}).addTo(m.pinLayer);
+}
+
+function afterRender(){
+  ['mobile','focus','thread'].forEach(destroyMap);
+  const mm=document.getElementById('mmap'), fm=document.getElementById('fmap'), tm=document.getElementById('tmap');
+  if(!mapsOK()){
+    [mm,fm,tm].forEach(el=>{ if(el) el.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--muted);padding:16px;text-align:center">Biblioteca de mapa não carregou.</div>'; });
+  } else {
+    if(mm) initMobileMap(mm);
+    if(fm) initFocusMap(fm);
+    if(tm) initThreadMap(tm);
+  }
+  scheduleNotif();
+}
+
+/* ---------- NOTIFICAÇÃO (aparece depois de alguns segundos, sem recarregar a tela) ---------- */
+let notifTimers = [];
+function scheduleNotif(){
+  notifTimers.forEach(clearTimeout); notifTimers = [];
+  if(state.view!=='home' || state.notifShown || !document.getElementById('notif')) return;
+  notifTimers.push(setTimeout(()=>{
+    const e = document.getElementById('notif');
+    if(e && state.view==='home' && !state.notifShown) e.classList.add('show');
+  }, 900));
+  notifTimers.push(setTimeout(()=>{ if(state.view==='home' && !state.notifShown) hideNotif(); }, 9000));
+}
+function hideNotif(){
+  state.notifShown = true;
+  const e = document.getElementById('notif');
+  if(e) e.classList.remove('show');
+}
+function openNotif(id){ hideNotif(); go('validateFocus',{focusReportId:id}); }
+
+/* ---------- LOCAL DO USUÁRIO: GPS (simulado) ou manual ---------- */
+let locSheet = {q:''};
+function openLocSheet(){
+  locSheet = {q:''};
+  document.getElementById('sheetOverlay').classList.add('show');
+  renderLocSheet();
+}
+function locListHTML(){
+  const q = norm(locSheet.q);
+  const list = PLACES.filter(p=>!q || norm(p.name).includes(q));
+  if(!list.length) return `<div style="font-size:12.5px;color:var(--muted);padding:10px 2px;line-height:1.5">Nenhum local encontrado na lista do protótipo. Use "Marcar no mapa" para escolher o ponto exato.</div>`;
+  return list.map(p=>{
+    const i = PLACES.indexOf(p);
+    const on = userLoc.mode==='manual' && userLoc.name===p.name;
+    return `<button class="reasonbtn ${on?'selected':''}" onclick="setUserLoc(PLACES[${i}],'manual')">${esc(p.name)}<span style="float:right;font-weight:400;color:var(--muted);font-size:11.5px">${fmtDist(distM(USER0,p))} do Pelourinho</span></button>`;
+  }).join('');
+}
+function renderLocSheet(){
+  const gpsOn = userLoc.mode==='gps';
+  document.getElementById('sheetBox').innerHTML = `
+    <div style="width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 14px"></div>
+    <div class="serif" style="font-size:18px;color:var(--ink);margin-bottom:12px">Onde você está?</div>
+    <button class="reasonbtn ${gpsOn?'selected':''}" onclick="setUserLoc(USER0,'gps')"><span style="display:block;font-weight:600">Usar minha localização</span><span style="display:block;font-weight:400;font-size:11.5px;color:var(--muted);margin-top:2px">${esc(USER0.name)} · no protótipo o GPS é simulado</span></button>
+    <label class="lbl2" for="locQ" style="margin-top:14px">Ou escolha outro local</label>
+    <input id="locQ" class="field" autocomplete="off" placeholder="Buscar bairro ou ponto de referência" value="${esc(locSheet.q)}" oninput="locSheet.q=this.value;document.getElementById('locList').innerHTML=locListHTML()" style="margin-bottom:10px"/>
+    <div id="locList" style="max-height:200px;overflow-y:auto">${locListHTML()}</div>
+    <button class="reasonbtn" style="border-style:dashed;margin-top:4px" onclick="startPick()"><span style="display:block;font-weight:600">Marcar no mapa</span><span style="display:block;font-weight:400;font-size:11.5px;color:var(--muted);margin-top:2px">Toque no ponto exato onde você está</span></button>
+    <div style="font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:8px">As posições dos bairros são aproximadas. Em produção, a busca por endereço usa um geocodificador via API própria.</div>`;
+}
+function setUserLoc(p, mode){
+  userLoc = {name: mode==='gps' ? USER0.name : p.name, lat:p.lat, lng:p.lng, mode};
+  state.pickingLoc = false;
+  closeOverlays();
+  setPicking(false);
+  afterLocChange();
+  flash(mode==='gps' ? 'Usando a localização do aparelho (simulada)' : 'Local definido: '+userLoc.name);
+}
+function afterLocChange(){
+  if(state.platform==='desktop' || maps.desktop){
+    if(maps.desktop){
+      drawUser(maps.desktop);
+      renderPins(maps.desktop,'desktop');
+      if(state.platform==='desktop') maps.desktop.map.flyTo([userLoc.lat,userLoc.lng], 14, {duration:0.6});
+    }
+    updateDesktopPill();
+    regionSel = {name:userLoc.name, lat:userLoc.lat, lng:userLoc.lng};
+    renderRegionPanel(regionSel);
+    if(dtab==='feed') renderDesktopFeed();
+  }
+  if(state.platform==='mobile') render();
+}
+function startPick(){
+  closeOverlays();
+  state.pickingLoc = true;
+  if(state.view!=='home'){ go('home'); } else { render(); }
+  setPicking(true);
+}
+function cancelPick(){ state.pickingLoc=false; setPicking(false); if(state.platform==='mobile') render(); else updateDesktopPill(); }
+function setPicking(on){
+  ['mobile','desktop'].forEach(k=>{ if(maps[k]) maps[k].el.classList.toggle('picking', !!on); });
+}
+function pickLocFromMap(ll){
+  const n = nearestPlace({lat:ll.lat,lng:ll.lng});
+  const name = n.d<2500 ? 'Perto de '+n.place.name+' (marcado no mapa)' : 'Local marcado no mapa';
+  setUserLoc({name, lat:ll.lat, lng:ll.lng}, 'manual');
+}
+
+/* ---------- DESKTOP: mapa, busca, região selecionada ---------- */
+let regionSel = null;
+const SV_ZONE = [[-13.0105,-38.4890],[-13.0050,-38.4800],[-13.0000,-38.4850],[-13.0020,-38.4950],[-13.0100,-38.4960]];
+function ensureDesktopMap(){
+  const el = document.getElementById('dmapcv');
+  if(!el) return;
+  if(!mapsOK()){
+    el.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:13px;color:var(--muted)">Biblioteca de mapa não carregou.</div>';
+    return;
+  }
+  if(!maps.desktop){
+    const m = createMap(el, {center:[-12.9900,-38.4950], zoom:13, zoomPos:'topright'});
+    maps.desktop = m;
+    drawUser(m);
+    renderPins(m,'desktop');
+    m.map.on('click', onDesktopMapClick);
+    regionSel = {name:userLoc.name, lat:userLoc.lat, lng:userLoc.lng};
+    renderRegionPanel(regionSel);
+    updateDesktopPill();
+    setZone();
+  }
+  setTimeout(()=>{ if(maps.desktop && !maps.desktop.dead) maps.desktop.map.invalidateSize(); }, 60);
+}
+function setZone(){
+  const m = maps.desktop; if(!m) return;
+  if(m.zone){ m.map.removeLayer(m.zone); m.zone=null; }
+  if(layerState.suspeita){
+    m.zone = L.polygon(SV_ZONE, {color:'#7A3B3B', weight:1.5, dashArray:'5 5', fillColor:'#7A3B3B', fillOpacity:0.14}).bindPopup(susZoneHTML, {maxWidth:260, minWidth:210}).addTo(m.map);
+  }
+}
+function onDesktopMapClick(e){
+  if(state.pickingLoc){ const ll=e.latlng; setTimeout(()=>pickLocFromMap(ll),0); return; }
+  const n = nearestPlace({lat:e.latlng.lat,lng:e.latlng.lng});
+  regionSel = {name: n.d<2500 ? 'Perto de '+n.place.name : 'Região marcada no mapa', lat:e.latlng.lat, lng:e.latlng.lng};
+  renderRegionPanel(regionSel);
+}
+function updateDesktopPill(){
+  const el = document.getElementById('dlocpill'); if(!el) return;
+  if(state.pickingLoc){
+    el.innerHTML = `<span>Clique no mapa para marcar onde você está</span><button onclick="cancelPick()">Cancelar</button>`;
+    return;
+  }
+  el.innerHTML = `<span>Você está em <b>${esc(userLoc.name)}</b> <span style="color:var(--muted)">· ${userLoc.mode==='gps'?'GPS simulado':'manual'}</span></span><button onclick="event.stopPropagation();openDSearch()">Alterar</button>`;
+}
+function openDSearch(){
+  const i = document.getElementById('dsearch'); i.value=''; i.focus(); dSearchInput();
+}
+function dSearchInput(){
+  const i = document.getElementById('dsearch'), box = document.getElementById('dsearchres');
+  const q = norm(i.value);
+  const list = PLACES.map((p,idx)=>({p,idx})).filter(o=>!q || norm(o.p.name).includes(q)).slice(0,7);
+  box.innerHTML = (list.length ? list.map(o=>`<div class="srow"><button class="sname" onclick="dGoPlace(${o.idx})">${esc(o.p.name)}</button><button class="shere" onclick="dSetLoc(${o.idx})">Estou aqui</button></div>`).join('')
+    : `<div style="padding:10px 14px;font-size:12.5px;color:var(--muted)">Nenhum local encontrado na lista do protótipo.</div>`)
+    + `<div class="srow"><button class="sname" style="color:var(--accent-ink)" onclick="startPickDesktop()">Marcar minha localização no mapa</button></div>`;
+  box.classList.add('show');
+}
+function hideDSearch(){ const b=document.getElementById('dsearchres'); if(b) b.classList.remove('show'); }
+function dGoPlace(i){
+  const p = PLACES[i];
+  hideDSearch();
+  if(dtab!=='map') setDTab('map');
+  if(maps.desktop) maps.desktop.map.flyTo([p.lat,p.lng], 15, {duration:0.6});
+  regionSel = {name:p.name, lat:p.lat, lng:p.lng};
+  renderRegionPanel(regionSel);
+}
+function dSetLoc(i){ hideDSearch(); setUserLoc(PLACES[i],'manual'); }
+function startPickDesktop(){
+  hideDSearch();
+  if(dtab!=='map') setDTab('map');
+  state.pickingLoc = true;
+  setPicking(true);
+  updateDesktopPill();
+}
+document.addEventListener('click', e=>{ if(!e.target.closest('.sbox')) hideDSearch(); });
+
+function renderRegionPanel(sel){
+  const nameEl = document.getElementById('regionname'), panel = document.getElementById('regionpanel');
+  if(!nameEl || !panel) return;
+  sel = sel || {name:userLoc.name, lat:userLoc.lat, lng:userLoc.lng};
+  nameEl.textContent = sel.name;
+  const near = mapPins().filter(p=>layerState[p.cat] && distM(sel,p)<=1000).sort((a,b)=>distM(sel,a)-distM(sel,b));
+  const counts = {};
+  near.forEach(p=>counts[p.cat]=(counts[p.cat]||0)+1);
+  const top = Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+  const list = near.slice(0,3).map(p=>`
+    <div class="repcard">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+        <span class="badge" style="color:${p.cat==='seguranca'?'#7A5A22':CAT_COLOR[p.cat]};background:${CAT_BG[p.cat]}">${CAT_NAME[p.cat].toUpperCase()}</span><span style="font-size:10.5px;color:#6E6858">${p.time} · ${fmtDist(distM(sel,p))}</span>
+      </div>
+      ${reportDetailHTML(p,true)}
+    </div>`).join('');
+  panel.innerHTML = `
+    <div style="display:flex;gap:9px;margin-bottom:18px">
+      <div class="metric" style="background:var(--bg);border:1px solid var(--border)">
+        <div style="font-size:10.5px;color:var(--muted);margin-bottom:3px">Relatos num raio de 1 km</div>
+        <div style="font-size:19px;font-weight:700;color:var(--ink)">${near.length}</div>
+      </div>
+      <div class="metric" style="background:var(--bg);border:1px solid var(--border)">
+        <div style="font-size:10.5px;color:var(--muted);margin-bottom:3px">Mais frequente</div>
+        <div style="font-size:14px;font-weight:700;color:${top?(top==='seguranca'?'#7A5A22':CAT_COLOR[top]):'var(--muted)'}">${top?CAT_NAME[top]:'—'}</div>
+      </div>
+    </div>
+    <div class="lbl">Relatos recentes</div>
+    ${list || '<div style="font-size:12.5px;color:var(--muted);margin-bottom:9px">Nenhum relato nas camadas ativas, num raio de 1 km.</div>'}`;
+}
+
+function render(){
+  const v = document.getElementById('view');
+  const map = {login:screenLogin, signup:screenSignup, home:screenHome, report:screenReport, validate:screenValidateList, validateFocus:screenValidateFocus, profile:screenProfile, delivery:screenDelivery, feed:screenFeed, feedThread:screenFeedThread, feedNew:screenFeedNew, deleteAccount:screenDeleteAccount};
+  v.innerHTML = (map[state.view]||screenHome)();
+  afterRender();
+}
+
+function renderLayerList(){
+  const el = document.getElementById('layerlist');
+  el.innerHTML = layers.map(l=>`
+    <div class="layerrow" style="background:${layerState[l.id]?l.bg||'transparent':'transparent'}" onclick="toggleLayer('${l.id}')">
+      <input type="checkbox" ${layerState[l.id]?'checked':''} onclick="event.stopPropagation();toggleLayer('${l.id}')"/>
+      <span class="dot" style="background:${l.color}"></span>${l.label}
+      <span class="count">${l.count}</span>
+    </div>`).join('') +
+    `<div class="layerrow" style="background:${layerState.suspeita?'#F7EDE8':'transparent'};margin-top:8px" onclick="toggleLayer('suspeita')">
+      <input type="checkbox" ${layerState.suspeita?'checked':''} onclick="event.stopPropagation();toggleLayer('suspeita')"/>
+      <span class="dot" style="background:#7A3B3B;border-radius:2px"></span>Atividade suspeita
+      <span class="count">zona · atraso</span>
+    </div>`;
+}
+function toggleLayer(id){
+  layerState[id] = !layerState[id];
+  renderLayerList();
+  if(maps.desktop){ renderPins(maps.desktop,'desktop'); setZone(); }
+  renderRegionPanel(regionSel);
+}
+function pickRoute(r){
+  document.querySelectorAll('.routebtn').forEach(b=>b.classList.toggle('active', b.dataset.route===r));
+}
+
+function setDTab(tab){
+  dtab = tab;
+  document.getElementById('dtab-map').classList.toggle('active', tab==='map');
+  document.getElementById('dtab-feed').classList.toggle('active', tab==='feed');
+  document.getElementById('dbody-map').style.display = tab==='map' ? 'flex' : 'none';
+  document.getElementById('dbody-feed').style.display = tab==='feed' ? 'block' : 'none';
+  document.getElementById('dtab-metrics').classList.toggle('active', tab==='metrics');
+  document.getElementById('dbody-metrics').style.display = tab==='metrics' ? 'block' : 'none';
+  document.getElementById('dtab-mod').classList.toggle('active', tab==='mod');
+  document.getElementById('dbody-mod').style.display = tab==='mod' ? 'block' : 'none';
+  if(tab==='mod') renderModeration();
+  updateModBadge();
+  if(tab==='feed') renderDesktopFeed();
+  if(tab==='metrics') renderMetrics();
+  if(tab==='map') ensureDesktopMap();
+}
+
+/* ---------- MÉTRICAS (dados de exemplo, sempre agregados) ---------- */
+const metricsData = {
+  resolved7d: {confirmado:512, refutado:96, expirado:113},
+  confirmMedianMin: 14,
+  daily: [84,91,78,102,96,88,73,110,164,142,97,89,101,104],
+  bairros: [['Pelourinho',96],['Barra',88],['Rio Vermelho',81],['Pituba',74],['Brotas',69],['Itapuã',52]],
+  questions: {created:46, answered:38, firstAnswerMedian:'2 h 10 min'},
+  moderation: {open:7, removed7d:12, medianReview:'5 h'},
+};
+function totalActive(){ return layers.reduce((s,l)=>s+l.count,0); }
+function fmtInt(n){ return n.toLocaleString('pt-BR'); }
+function renderMetrics(){
+  const m = metricsData;
+  const total = totalActive();
+  const res = m.resolved7d;
+  const resTotal = res.confirmado + res.refutado + res.expirado;
+  const pct = n => Math.round(n / resTotal * 100);
+  const maxLayer = Math.max(...layers.map(l=>l.count));
+  const maxDay = Math.max(...m.daily);
+  const tile = (label, value, sub) => `<div style="flex:1 1 180px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px 18px">
+      <div style="font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">${label}</div>
+      <div class="serif" style="font-size:28px;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums">${value}</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:2px">${sub}</div></div>`;
+  const panel = (title, body, extra) => `<div style="flex:1 1 380px;min-width:0;background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px 20px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px"><div style="font-size:14px;font-weight:600;color:var(--ink)">${title}</div><div style="font-size:11.5px;color:var(--muted)">${extra||''}</div></div>${body}</div>`;
+  const layerBars = layers.slice().sort((a,b)=>b.count-a.count).map(l=>`
+      <div style="display:grid;grid-template-columns:130px 1fr 44px;gap:10px;align-items:center;margin-bottom:9px;font-size:12.5px">
+        <span>${l.label}</span>
+        <div style="height:12px;background:var(--bg);border-radius:6px;overflow:hidden"><div style="height:100%;width:${l.count/maxLayer*100}%;background:${l.color};border-radius:6px"></div></div>
+        <span style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600">${l.count}</span>
+      </div>`).join('');
+  const dayBars = `<div style="display:flex;align-items:flex-end;gap:5px;height:130px;border-bottom:1px solid var(--border)">
+      ${m.daily.map((v,i)=>`<div title="Dia ${i+1}: ${v} relatos" style="flex:1;height:${v/maxDay*100}%;background:${i===m.daily.length-1?'var(--ink)':'var(--ink-3)'};border-radius:3px 3px 0 0;opacity:${i===m.daily.length-1?1:.55}"></div>`).join('')}
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px"><span>há 13 dias</span><span>pico: ${maxDay}</span><span>hoje: ${m.daily[m.daily.length-1]}</span></div>`;
+  const statusRows = [['Confirmados',res.confirmado,'#2F5F47','#E3F0E8'],['Refutados',res.refutado,'#9B4A2E','#F6E7E1'],['Expirados sem decisão',res.expirado,'#6E6858','#F0EAD8']].map(r=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span>${r[0]}</span><span><span style="font-variant-numeric:tabular-nums;font-weight:600;margin-right:8px">${r[1]}</span><span class="credtag" style="color:${r[2]};background:${r[3]}">${pct(r[1])}%</span></span>
+      </div>`).join('');
+  const bairroRows = m.bairros.map(b=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${b[0]}</span><span style="font-variant-numeric:tabular-nums;font-weight:600">${b[1]}</span></div>`).join('');
+  const kv = (k,v)=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${k}</span><span style="font-weight:600;font-variant-numeric:tabular-nums">${v}</span></div>`;
+  document.getElementById('dmetrics').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px;flex-wrap:wrap">
+      <div>
+        <div class="serif" style="font-size:20px;color:var(--ink)">Métricas</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:2px">Salvador · últimos 7 dias · somente dados agregados, sem identificar quem relatou.</div>
+      </div>
+      <span class="credtag" style="color:#7A5A22;background:#FBF1E1;font-size:11px;padding:4px 10px">Dados de exemplo do protótipo</span>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      ${tile('Relatos ativos', fmtInt(total), 'em todas as camadas')}
+      ${tile('Taxa de confirmação', pct(res.confirmado)+'%', fmtInt(resTotal)+' relatos encerrados')}
+      ${tile('Tempo até confirmar', m.confirmMedianMin+' min', 'mediana')}
+      ${tile('Perguntas respondidas', Math.round(m.questions.answered/m.questions.created*100)+'%', m.questions.answered+' de '+m.questions.created)}
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      ${panel('Relatos ativos por camada', layerBars)}
+      ${panel('Relatos por dia', dayBars, 'últimos 14 dias')}
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      ${panel('Como os relatos terminaram', statusRows, '7 dias')}
+      ${panel('Bairros com mais relatos', bairroRows, 'mínimo de 5 relatos para aparecer')}
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      ${panel('Perguntas do bairro', kv('Perguntas criadas', m.questions.created)+kv('Com pelo menos uma resposta', m.questions.answered)+kv('Tempo até a 1ª resposta (mediana)', m.questions.firstAnswerMedian), '7 dias')}
+      ${(()=>{ const ms = modStats(); return panel('Moderação', kv('Na fila agora', ms.open + (ms.late?' · '+ms.late+' fora do prazo':''))+kv('Mais antigo na fila', ms.open?fmtMin(ms.oldest):'—')+kv('Tempo de resposta (mediana)', fmtMin(ms.median))+kv('Decididos dentro do prazo', ms.pctSla+'%')+`<button class="linkbtn" style="margin-top:10px" onclick="setDTab('mod')">Abrir a fila de moderação</button>`, 'fila ao vivo · visível só para a equipe'); })()}
+    </div>`;
+}
+document.getElementById('dstat').textContent = fmtInt(totalActive()) + ' relatos ativos esta semana';
+
+let openQuestions = new Set();
+function renderDesktopFeed(){
+  const el = document.getElementById('dfeedlist');
+  el.innerHTML = questions.map(q=>`
+    <div class="qcard">
+      <div onclick="toggleQ(${q.id})" style="cursor:pointer">
+        ${q.review?'<div class="rvtag">Em revisão · só você vê até um moderador aprovar</div>':''}<div class="loc">${PIN_SVG}<span>${esc(q.loc)}</span>${qDist(q)}</div>
+        <div class="qtext">${esc(q.text)}</div>
+        <div class="meta"><span>${q.time}</span><span>${q.answers.length} resposta${q.answers.length===1?'':'s'} · clique para ${openQuestions.has(q.id) ? 'recolher' : 'ver'}</span></div>
+      </div>
+      <div class="qanswers ${openQuestions.has(q.id)?'open':''}" id="qa-${q.id}">
+        ${answersListHTML(q) || `<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Ainda ninguém respondeu.</div>`}
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <input class="field" id="dreply-${q.id}" placeholder="Escreva uma resposta..." style="flex-grow:1;padding:9px 12px;font-size:13px"/>
+          <button onclick="desktopReply(${q.id})" style="flex-shrink:0;padding:9px 14px;border-radius:8px;border:none;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600">Enviar</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function toggleQ(id){
+  if(openQuestions.has(id)) openQuestions.delete(id); else openQuestions.add(id);
+  renderDesktopFeed();
+}
+function desktopReply(id){
+  const input = document.getElementById('dreply-'+id);
+  const val = input.value.trim();
+  if(!val) return;
+  const q = questions.find(x=>x.id===id);
+  q.answers.push({text:val, time:'agora', up:0, down:0, myVote:null, mine:true, reportedByMe:false});
+  openQuestions.add(id);
+  renderDesktopFeed();
+}
+
+/* ---------- MODAL (desktop report + desktop new question) ---------- */
+function openModal(type){
+  if(type==='report') rd = null;
+  modal = {open:true, type, step:1, cat:null, sev:'media', loc:'', qtext:''};
+  document.getElementById('modalOverlay').classList.add('show');
+  renderModal();
+}
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('show');
+  modal.open = false;
+}
+function renderModalBase(){
+  const body = document.getElementById('modalBody');
+  const footer = document.getElementById('modalFooter');
+  if(modal.type==='report'){
+    if(modal.step===1){
+      body.innerHTML = `
+        <div class="serif" style="font-size:18px;color:var(--ink);margin-bottom:14px">Novo relato</div>
+        <div style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">O que está acontecendo?</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px">
+          ${categories.map(c=>`<button class="catbtn ${modal.cat===c.id?'selected':''}" style="background:${modal.cat===c.id?c.bg:'#FBFAF6'}" onclick="modal.cat='${c.id}';renderModal()">
+            <span style="width:20px;height:20px;border-radius:50%;background:${c.color}"></span>${c.label}</button>`).join('')}
+        </div>
+        <button style="display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:12px;border-radius:12px;border:1px dashed #9B6B5C;background:var(--maroon-bg)" onclick="modal.cat='suspeita';renderModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0"><path d="M12 2 3 6v6c0 5.2 3.8 9 9 10 5.2-1 9-4.8 9-10V6l-9-4Z" stroke="var(--maroon)" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <div><div style="font-size:12px;font-weight:600;color:var(--maroon-ink)">Atividade suspeita / tráfico</div>
+          <div style="font-size:10.5px;color:#7A5A54;margin-top:2px">Vira zona agregada, com atraso, só após confirmações.</div></div>
+        </button>`;
+      footer.innerHTML = `<div style="display:flex;gap:8px"><button onclick="closeModal()" style="flex:1;padding:11px 0;border-radius:8px;border:1px solid var(--border);background:#fff;font-size:13px;color:#57534A">Cancelar</button>
+        <button onclick="if(modal.cat){modal.step=2;renderModal()}" style="flex:1;padding:11px 0;border-radius:8px;border:none;background:var(--ink);color:#fff;font-size:13px;font-weight:600">Continuar</button></div>`;
+    } else if(modal.step===2){
+      rdInit(modal.cat);
+      body.innerHTML = `<div class="serif" style="font-size:18px;color:var(--ink);margin-bottom:12px">Detalhes</div>` + reportFormHTML();
+      const can = !!rd.type;
+      footer.innerHTML = `<div style="display:flex;gap:8px"><button onclick="modal.step=1;renderModal()" style="flex:1;padding:11px 0;border-radius:8px;border:1px solid var(--border);background:#fff;font-size:13px;color:#57534A">Voltar</button>
+        <button ${can?'':'disabled'} onclick="submitDesktopReport()" style="flex:1;padding:11px 0;border-radius:8px;border:none;background:var(--ink);color:#fff;font-size:13px;font-weight:600;opacity:${can?1:.45}">Enviar relato</button></div>`;
+    } else {
+      body.innerHTML = reportDoneHTML(14);
+      footer.innerHTML = `<button onclick="closeModal()" style="width:100%;padding:12px;border-radius:8px;border:none;background:var(--ink);color:#fff;font-size:13.5px;font-weight:600">Fechar</button>`;
+    }
+  } else if(modal.type==='feedNew'){
+    if(modal.step<2){
+      body.innerHTML = `
+        <div class="serif" style="font-size:18px;color:var(--ink);margin-bottom:14px">Nova pergunta</div>
+        <label class="lbl2" for="mCep">CEP <span style="font-weight:400;color:var(--muted)">(opcional)</span></label>
+        <input id="mCep" class="field" inputmode="numeric" autocomplete="off" placeholder="00000-000" oninput="lookupCep(this,'mLoc','mCepStatus')"/>
+        <div id="mCepStatus" class="cepstatus">Informe o CEP para preencher o endereço automaticamente.</div>
+        <label class="lbl2" for="mLoc">Rua, endereço ou bairro</label>
+        <input id="mLoc" list="placesList" class="field" style="margin-bottom:6px" placeholder="Ex.: Rua Chile, Pelourinho" value="${modal.loc}"/>
+        <button class="linkbtn" style="margin-bottom:14px" onclick="useMyLoc('mLoc')">Usar meu local atual (${esc(userLoc.name)})</button>
+        <label class="lbl2">Sua pergunta</label>
+        <textarea id="mQtext" class="field" style="height:90px;resize:none;margin-bottom:12px" placeholder="Ex.: alguém mora nessa rua e pode falar como é o movimento à noite?">${modal.qtext}</textarea>
+        <div class="privbox" style="margin-bottom:8px">${PRIV_SHORT}</div>
+        <div class="privbox" style="background:#FBF1E1;color:#7A5A22">${SAFETY_Q_HINT}</div>`;
+      footer.innerHTML = `<div style="display:flex;gap:8px"><button onclick="closeModal()" style="flex:1;padding:11px 0;border-radius:8px;border:1px solid var(--border);background:#fff;font-size:13px;color:#57534A">Cancelar</button>
+        <button onclick="submitModalQuestion()" style="flex:1;padding:11px 0;border-radius:8px;border:none;background:var(--ink);color:#fff;font-size:13px;font-weight:600">Publicar</button></div>`;
+    } else {
+      body.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:30px 10px">
+          <div style="width:56px;height:56px;border-radius:50%;background:var(--accent-bg);display:flex;align-items:center;justify-content:center;margin-bottom:14px">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="serif" style="font-size:18px;color:var(--ink);margin-bottom:6px">${modal.review?'Pergunta em revisão':'Pergunta publicada'}</div>
+          <div style="font-size:13px;color:#57534A">${modal.review?'Por ser sobre segurança, ela aparece para os outros depois que um moderador aprovar (até 24 h).':'Já está visível para quem conhece essa rua responder.'}</div>
+        </div>`;
+      footer.innerHTML = `<button onclick="closeModal();renderDesktopFeed()" style="width:100%;padding:12px;border-radius:8px;border:none;background:var(--ink);color:#fff;font-size:13.5px;font-weight:600">Fechar</button>`;
+    }
+  }
+}
+function submitDesktopReport(){
+  if(!rdSubmit()) return;
+  modal.step = 3; renderModal();
+  if(typeof renderLayerList==='function') renderLayerList();
+  if(maps.desktop) renderPins(maps.desktop,'desktop');
+  if(typeof renderRegionPanel==='function') renderRegionPanel(null);
+}
+function submitModalQuestion(){
+  const loc = document.getElementById('mLoc').value.trim() || 'Localização não informada';
+  const text = document.getElementById('mQtext').value.trim();
+  if(!text) return;
+  const id = Math.max(...questions.map(q=>q.id)) + 1;
+  const review = isSafetyQuestion(text);
+  questions.unshift(Object.assign({id, loc, text, time:'agora', answers:[], mine:true, review}, coordsFor(loc)));
+  if(review) modAdd({kind:'pergunta', reason:'seguranca', reports:0, auto:true, text, where:loc, ref:{qid:id}});
+  modal.review = review;
+  modal.step = 2;
+  renderModal();
+}
+
+function renderDesktop(){
+  renderLayerList();
+  const zone = document.getElementById('zone-suspeita');
+  if(zone) zone.style.display = layerState.suspeita ? '' : 'none';
+  document.querySelectorAll('#periodrow button').forEach(b=>{
+    b.onclick = ()=>{ document.querySelectorAll('#periodrow button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); };
+  });
+  if(dtab==='feed') renderDesktopFeed();
+  if(state.platform==='desktop' && dtab==='map') ensureDesktopMap();
+}
+
+document.body.insertAdjacentHTML('beforeend', '<datalist id="placesList">' + PLACES.map(p=>'<option value="'+p.name+'">').join('') + '</datalist>');
+seedModeration();
+render();
+renderDesktop();
+updateModBadge();
+</script>
+</body>
+</html>

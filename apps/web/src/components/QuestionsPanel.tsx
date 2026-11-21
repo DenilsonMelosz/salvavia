@@ -1,0 +1,265 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import {
+  ApiClientError,
+  createAnswer,
+  createFlag,
+  createQuestion,
+  fetchQuestionDetail,
+  fetchQuestions,
+  lookupCep,
+  voteAnswer,
+} from "../lib/api.js";
+
+interface QuestionsPanelProps {
+  accessToken: string | null;
+  onRequireLogin: () => void;
+}
+
+export function QuestionsPanel({ accessToken, onRequireLogin }: QuestionsPanelProps) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [placeLabel, setPlaceLabel] = useState("");
+  const [cep, setCep] = useState("");
+  const [body, setBody] = useState("");
+  const [answerBody, setAnswerBody] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const listQuery = useQuery({
+    queryKey: ["questions", accessToken],
+    queryFn: () => fetchQuestions(accessToken),
+  });
+
+  const detailQuery = useQuery({
+    queryKey: ["question-detail", selectedId, accessToken],
+    queryFn: () => fetchQuestionDetail(selectedId!, accessToken),
+    enabled: Boolean(selectedId),
+  });
+
+  async function handleCepBlur() {
+    const digits = cep.replace(/\D/g, "");
+    if (digits.length !== 8) return;
+    try {
+      const info = await lookupCep(digits);
+      if (info.logradouro || info.bairro) {
+        setPlaceLabel([info.logradouro, info.bairro].filter(Boolean).join(", "));
+      }
+    } catch {
+      // CEP opcional
+    }
+  }
+
+  async function handleCreateQuestion(e: FormEvent) {
+    e.preventDefault();
+    if (!accessToken) {
+      onRequireLogin();
+      return;
+    }
+    setMsg(null);
+    try {
+      const q = await createQuestion(accessToken, {
+        placeLabel,
+        cep: cep || undefined,
+        body,
+      });
+      setPlaceLabel("");
+      setCep("");
+      setBody("");
+      setMsg(
+        q.review === "em_revisao"
+          ? "Sua pergunta mencionou termos de segurança e entrou na fila de revisão antes de ficar pública."
+          : "Pergunta publicada!",
+      );
+      await listQuery.refetch();
+    } catch (err) {
+      setMsg(err instanceof ApiClientError ? err.message : "Erro ao publicar pergunta.");
+    }
+  }
+
+  async function handleCreateAnswer(e: FormEvent) {
+    e.preventDefault();
+    if (!accessToken || !selectedId) {
+      onRequireLogin();
+      return;
+    }
+    try {
+      await createAnswer(accessToken, selectedId, { body: answerBody });
+      setAnswerBody("");
+      await detailQuery.refetch();
+    } catch (err) {
+      setMsg(err instanceof ApiClientError ? err.message : "Erro ao enviar resposta.");
+    }
+  }
+
+  async function handleVoteAnswer(answerId: string, dir: "up" | "down") {
+    if (!accessToken) {
+      onRequireLogin();
+      return;
+    }
+    await voteAnswer(accessToken, answerId, dir);
+    await detailQuery.refetch();
+  }
+
+  async function handleFlag(targetType: "question" | "answer", targetId: string) {
+    if (!accessToken) {
+      onRequireLogin();
+      return;
+    }
+    await createFlag(accessToken, targetType, targetId, "ofensiva");
+    setMsg("Denúncia registrada.");
+    await listQuery.refetch();
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <section className="rounded-xl border border-border bg-card p-5 space-y-4">
+        <h2 className="font-display text-lg font-semibold text-ink">Perguntas do bairro</h2>
+        <div className="rounded-lg bg-warn-bg p-3 text-xs text-warn">
+          Pergunte sobre o lugar (iluminação, movimento, horários), nunca sobre pessoas.
+        </div>
+
+        {msg && <div className="rounded-lg bg-ok-bg p-3 text-xs text-ok">{msg}</div>}
+
+        <form onSubmit={handleCreateQuestion} className="space-y-3 border-b border-border pb-4">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <input
+              type="text"
+              value={cep}
+              onChange={(e) => setCep(e.target.value)}
+              onBlur={handleCepBlur}
+              placeholder="CEP (opcional)"
+              className="rounded-lg border border-border bg-bg px-3 py-1.5 text-sm text-text"
+            />
+            <input
+              type="text"
+              required
+              value={placeLabel}
+              onChange={(e) => setPlaceLabel(e.target.value)}
+              placeholder="Rua ou referência"
+              className="sm:col-span-2 rounded-lg border border-border bg-bg px-3 py-1.5 text-sm text-text"
+            />
+          </div>
+          <textarea
+            rows={2}
+            required
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            placeholder="Ex.: A rua fica iluminada e movimentada por volta das 21h?"
+            className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text"
+          />
+          <button
+            type="submit"
+            className="rounded-lg bg-ink px-4 py-2 text-xs font-medium text-bg hover:bg-ink-2"
+          >
+            {accessToken ? "Enviar pergunta" : "Entrar para perguntar"}
+          </button>
+        </form>
+
+        {listQuery.isLoading && <p className="text-sm text-muted">Carregando perguntas...</p>}
+        {listQuery.data && listQuery.data.length === 0 && (
+          <p className="text-sm text-muted">Nenhuma pergunta publicada ainda.</p>
+        )}
+        <ul className="space-y-2">
+          {listQuery.data?.map((q) => (
+            <li key={q.id}>
+              <button
+                type="button"
+                onClick={() => setSelectedId(q.id)}
+                className={`w-full text-left rounded-lg border p-3 transition ${
+                  selectedId === q.id
+                    ? "border-ink bg-bg"
+                    : "border-border bg-bg hover:border-ink-3"
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs text-muted">
+                  <span className="font-medium text-ink">{q.placeLabel}</span>
+                  <span>
+                    {q.review === "em_revisao" ? "Em revisão" : `${q.answerCount} resposta(s)`}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm text-text">{q.body}</p>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-xl border border-border bg-card p-5 space-y-4">
+        <h2 className="font-display text-lg font-semibold text-ink">Respostas</h2>
+        {!selectedId && (
+          <p className="text-sm text-muted">Selecione uma pergunta ao lado para ver ou responder.</p>
+        )}
+
+        {detailQuery.data && (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-border bg-bg p-3">
+              <div className="flex items-center justify-between text-xs text-muted">
+                <strong className="text-ink">{detailQuery.data.question.placeLabel}</strong>
+                <button
+                  type="button"
+                  onClick={() => handleFlag("question", detailQuery.data!.question.id)}
+                  className="text-danger underline"
+                >
+                  Denunciar
+                </button>
+              </div>
+              <p className="mt-1 text-sm text-text">{detailQuery.data.question.body}</p>
+            </div>
+
+            <form onSubmit={handleCreateAnswer} className="space-y-2">
+              <textarea
+                rows={2}
+                required
+                value={answerBody}
+                onChange={(e) => setAnswerBody(e.target.value)}
+                placeholder="Compartilhe o que você observa nessa rua..."
+                className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text"
+              />
+              <button
+                type="submit"
+                className="rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-bg"
+              >
+                Responder
+              </button>
+            </form>
+
+            <ul className="space-y-2">
+              {detailQuery.data.answers.map((a) => (
+                <li key={a.id} className="rounded-lg border border-border bg-bg p-3 space-y-2">
+                  <p className="text-sm text-text">{a.body}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                    <span className="rounded-full bg-accent-bg px-2 py-0.5 text-accent-ink">
+                      {a.credibility}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleVoteAnswer(a.id, "up")}
+                        className="rounded border border-border px-2 py-0.5 text-ink"
+                      >
+                        Apoiar ({a.up})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleVoteAnswer(a.id, "down")}
+                        className="rounded border border-border px-2 py-0.5 text-ink"
+                      >
+                        Discordar ({a.down})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleFlag("answer", a.id)}
+                        className="text-danger underline"
+                      >
+                        Denunciar
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,5 @@
+# Copie para .dev.vars localmente (nunca commite .dev.vars)
+# Use a porta 6543 do Supavisor Transaction Pooler (prepare: false) no Supabase
+DATABASE_URL="postgres://postgres:postgres@localhost:5432/salvavia"
+JWT_PUBLIC_JWK=""
+IP_SALT_SECRET="dev-ip-salt-change-in-prod"

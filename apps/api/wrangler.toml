@@ -1,0 +1,13 @@
+name = "salvavia-api"
+main = "src/index.ts"
+compatibility_date = "2025-03-10"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "development"
+ALLOWED_ORIGIN = "http://localhost:5173"
+
+# Em produção, configure o bucket R2 para fotos e PMTiles:
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "salvavia-media"

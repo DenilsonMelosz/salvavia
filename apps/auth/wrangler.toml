@@ -1,0 +1,22 @@
+name = "salvavia-auth"
+main = "src/index.ts"
+compatibility_date = "2025-03-10"
+
+[vars]
+ENVIRONMENT = "development"
+LEGAL_ACCESS_LOG = "on"
+ALLOWED_ORIGIN = "http://localhost:5173"
+
+# Em produção, configure via Cloudflare Dashboard / wrangler d1 create:
+# [[d1_databases]]
+# binding = "IDENTITY_DB"
+# database_name = "salvavia-identity"
+# database_id = "<D1_DATABASE_ID>"
+
+# Em produção, configure o Service Binding para exclusão de conteúdo:
+# [[services]]
+# binding = "CONTENT_API"
+# service = "salvavia-api"
+
+[triggers]
+crons = ["0 3 * * *"]

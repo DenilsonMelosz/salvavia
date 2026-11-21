@@ -1,0 +1,29 @@
+name: Fonte de dados
+description: Sugira uma base pública para o mapa
+labels: ["fonte de dados"]
+body:
+  - type: input
+    id: nome
+    attributes:
+      label: Fonte
+      placeholder: "Ex.: INMET, estação A401"
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+    validations:
+      required: true
+  - type: input
+    id: licenca
+    attributes:
+      label: Licença ou termos de uso
+  - type: input
+    id: frequencia
+    attributes:
+      label: Frequência de atualização
+  - type: textarea
+    id: valor
+    attributes:
+      label: O que ela acrescenta ao mapa e como acessar (API, arquivo, página)

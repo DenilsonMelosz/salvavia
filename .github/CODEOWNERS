@@ -1,0 +1,8 @@
+# Revisão obrigatória de quem mantém o projeto nas partes sensíveis.
+# Troque @mantenedor pelo seu usuário do GitHub antes do primeiro push.
+/AGENTS.md                 @mantenedor
+/docs/privacidade.md       @mantenedor
+/docs/moderacao.md         @mantenedor
+/docs/camada-seguranca.md  @mantenedor
+/docs/decisoes/            @mantenedor
+/SECURITY.md               @mantenedor

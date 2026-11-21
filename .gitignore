@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+*.sqlite
+*.dump
+*.sql.gz
+exports/
+*.pmtiles
+.DS_Store
+
+# Documentação interna de arquitetura, planejamento e agentes (não publicar no GitHub)
+.agents/
+AGENTS.md
+ROADMAP.md
+docs/deploy.md
+docs/lancamento.md
+docs/decisoes/
