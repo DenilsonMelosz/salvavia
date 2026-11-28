@@ -10,6 +10,7 @@ dist/
 *.sql.gz
 exports/
 *.pmtiles
+*.tsbuildinfo
 .DS_Store
 
 # Documentação interna de arquitetura, planejamento e agentes (não publicar no GitHub)
