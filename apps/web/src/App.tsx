@@ -78,7 +78,7 @@ export function App() {
       )}
 
       {/* Rail de navegação fixa à esquerda (Desktop) */}
-      <aside className="hidden md:flex fixed inset-y-0 left-0 z-30 w-20 flex-col items-center justify-between border-r border-border bg-card/95 py-4 backdrop-blur-md">
+      <aside className="hidden md:flex fixed inset-y-0 left-0 z-30 w-20 flex-col items-center justify-between border-r border-border bg-card py-4 shadow-sm">
         <div className="flex flex-col items-center gap-2 w-full px-2">
           <button
             type="button"
@@ -138,7 +138,7 @@ export function App() {
       {isDrawerOpen && (
         <section
           aria-label="Painel de conteúdo"
-          className="fixed inset-x-0 bottom-16 top-16 z-30 flex flex-col rounded-t-3xl border-t border-border bg-card/98 shadow-2xl backdrop-blur-md md:inset-y-4 md:left-24 md:right-auto md:w-[440px] md:rounded-2xl md:border"
+          className="fixed inset-x-0 bottom-16 top-16 z-30 flex flex-col rounded-t-3xl border-t border-border bg-card shadow-2xl md:inset-y-4 md:left-24 md:right-auto md:w-[440px] md:rounded-2xl md:border"
         >
           <div className="flex items-center justify-between border-b border-border px-5 py-3">
             <div className="flex items-center gap-2">
@@ -156,7 +156,7 @@ export function App() {
               type="button"
               onClick={() => setTab("mapa")}
               aria-label="Voltar para o mapa"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-bg text-ink hover:bg-border/50"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-bg text-ink hover:opacity-80"
             >
               <CloseIcon className="h-4 w-4" />
             </button>
@@ -207,7 +207,7 @@ export function App() {
       {/* Barra de navegação inferior fixa (Mobile — zona do polegar, alvos >= 44px) */}
       <nav
         aria-label="Navegação inferior"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-border bg-card/95 px-2 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-border bg-card px-2 md:hidden"
       >
         {navItems.map(({ id, label, Icon }) => {
           const active = tab === id;

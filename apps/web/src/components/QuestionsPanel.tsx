@@ -110,10 +110,15 @@ export function QuestionsPanel({ accessToken, onRequireLogin }: QuestionsPanelPr
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <section className="rounded-xl border border-border bg-card p-5 space-y-4">
-        <h2 className="font-display text-lg font-semibold text-ink">Perguntas do bairro</h2>
-        <div className="rounded-lg bg-warn-bg p-3 text-xs text-warn">
+    <div className="space-y-5">
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-xl font-semibold text-ink">Perguntas do bairro</h2>
+          <p className="text-xs text-muted">
+            Tire dúvidas sobre uma rua com quem mora ou passa por ela.
+          </p>
+        </div>
+        <div className="rounded-xl bg-warn-bg p-3 text-xs text-warn">
           Pergunte sobre o lugar (iluminação, movimento, horários), nunca sobre pessoas.
         </div>
 
@@ -183,8 +188,8 @@ export function QuestionsPanel({ accessToken, onRequireLogin }: QuestionsPanelPr
         </ul>
       </section>
 
-      <section className="rounded-xl border border-border bg-card p-5 space-y-4">
-        <h2 className="font-display text-lg font-semibold text-ink">Respostas</h2>
+      <section className="border-t border-border pt-4 space-y-3">
+        <h3 className="font-display text-base font-semibold text-ink">Respostas</h3>
         {!selectedId && (
           <p className="text-sm text-muted">Selecione uma pergunta ao lado para ver ou responder.</p>
         )}

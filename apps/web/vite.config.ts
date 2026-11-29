@@ -16,6 +16,14 @@ export default defineConfig({
         background_color: "#F6F3EC",
         display: "standalone",
         lang: "pt-BR",
+        icons: [
+          {
+            src: "/favicon.svg",
+            sizes: "any",
+            type: "image/svg+xml",
+            purpose: "any maskable",
+          },
+        ],
       },
     }),
   ],

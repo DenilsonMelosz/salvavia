@@ -57,4 +57,15 @@ describe("apps/web privacidade e tokens", () => {
       }
     }
   });
+
+  it("não usa modificadores de opacidade (/90, /95) em cores semânticas hex", () => {
+    const brokenOpacity = /(?:bg|text|border)-(?:ink|ink-2|ink-3|accent|accent-bg|accent-ink|bg|card|border|text|muted|ok|ok-bg|warn|warn-bg|danger|danger-bg)\/\d+/;
+    for (const file of files.filter((f) => f.endsWith(".tsx"))) {
+      const content = readFileSync(file, "utf8");
+      expect(
+        brokenOpacity.test(content),
+        `Modificador de opacidade incompatível com var() hex encontrado em ${file}`,
+      ).toBe(false);
+    }
+  });
 });

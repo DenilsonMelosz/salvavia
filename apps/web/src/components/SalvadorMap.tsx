@@ -125,16 +125,6 @@ export function SalvadorMap({
     const protocol = new Protocol();
     maplibregl.addProtocol("pmtiles", protocol.tile);
 
-    const cBg = cssVar("--bg", "Canvas");
-    const cBorder = cssVar("--border", "GrayText");
-    const cMuted = cssVar("--muted", "GrayText");
-    const cInk = cssVar("--ink", "CanvasText");
-    const cCard = cssVar("--card", "Canvas");
-    const cAlagamento = cssVar("--layer-alagamento", "Highlight");
-    const cTransito = cssVar("--layer-transito", "Highlight");
-    const cInfra = cssVar("--layer-infra", "GrayText");
-    const cOkBg = cssVar("--ok-bg", "Canvas");
-
     let cancelled = false;
 
     async function init() {
@@ -149,47 +139,65 @@ export function SalvadorMap({
 
       if (cancelled || !container) return;
 
+      const cBg = cssVar("--bg", "Canvas");
+      const cBorder = cssVar("--border", "GrayText");
+      const cMuted = cssVar("--muted", "GrayText");
+      const cInk = cssVar("--ink", "CanvasText");
+      const cCard = cssVar("--card", "Canvas");
+      const cAlagamento = cssVar("--layer-alagamento", "Highlight");
+      const cTransito = cssVar("--layer-transito", "Highlight");
+      const cInfra = cssVar("--layer-infra", "GrayText");
+      const cOkBg = cssVar("--ok-bg", "Canvas");
+      const cAccentInk = cssVar("--accent-ink", "GrayText");
+
       const baseLayers: maplibregl.LayerSpecification[] = hasLocalPmtiles
         ? [
             { id: "background", type: "background", paint: { "background-color": cBg } },
+            {
+              id: "earth",
+              type: "fill",
+              source: "salvador",
+              "source-layer": "earth",
+              paint: { "fill-color": cBg },
+            },
             {
               id: "water",
               type: "fill",
               source: "salvador",
               "source-layer": "water",
-              paint: { "fill-color": cOkBg },
+              paint: { "fill-color": cAlagamento, "fill-opacity": 0.24 },
             },
             {
               id: "landuse-park",
               type: "fill",
               source: "salvador",
               "source-layer": "landuse",
-              filter: ["in", "kind", "park", "forest", "garden", "wood"],
-              paint: { "fill-color": cOkBg, "fill-opacity": 0.6 },
+              filter: ["in", ["get", "kind"], ["literal", ["park", "forest", "garden", "wood"]]],
+              paint: { "fill-color": cOkBg, "fill-opacity": 0.7 },
             },
             {
               id: "buildings",
               type: "fill",
               source: "salvador",
               "source-layer": "buildings",
-              minzoom: 14,
-              paint: { "fill-color": cBorder, "fill-opacity": 0.45 },
+              minzoom: 13,
+              paint: { "fill-color": cBorder, "fill-opacity": 0.6 },
             },
             {
               id: "roads-minor",
               type: "line",
               source: "salvador",
               "source-layer": "roads",
-              filter: ["in", "kind", "minor_road", "other", "path"],
-              paint: { "line-color": cCard, "line-width": 1.3 },
+              filter: ["in", ["get", "kind"], ["literal", ["minor_road", "other", "path"]]],
+              paint: { "line-color": cMuted, "line-opacity": 0.45, "line-width": 1.1 },
             },
             {
               id: "roads-major",
               type: "line",
               source: "salvador",
               "source-layer": "roads",
-              filter: ["in", "kind", "major_road", "highway"],
-              paint: { "line-color": cMuted, "line-width": 2.1 },
+              filter: ["in", ["get", "kind"], ["literal", ["medium_road", "major_road", "highway"]]],
+              paint: { "line-color": cAccentInk, "line-width": 2.2 },
             },
           ]
         : [{ id: "background", type: "background", paint: { "background-color": cBg } }];
@@ -305,7 +313,7 @@ export function SalvadorMap({
 
       {/* Barra superior flutuante: marca, filtros de camada e tema */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 md:left-24">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-card/90 px-2.5 py-1.5 shadow-md backdrop-blur-md">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-card px-2.5 py-1.5 shadow-md">
           <span className="font-display text-base font-semibold text-ink px-1.5">SalvaVia</span>
           <span className="hidden sm:inline text-xs text-muted pr-1">Salvador</span>
           <div className="h-4 w-px bg-border mx-0.5 hidden sm:block" />
@@ -317,7 +325,7 @@ export function SalvadorMap({
                 type="button"
                 onClick={() => toggleLayer(id)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                  active ? activeBg : "border-border bg-bg/80 text-muted hover:text-ink"
+                  active ? activeBg : "border-border bg-bg text-muted hover:text-ink"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -328,7 +336,7 @@ export function SalvadorMap({
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
-          <span className="hidden sm:inline-flex items-center rounded-full border border-border bg-card/90 px-3 py-1.5 text-xs font-medium text-ok shadow-sm backdrop-blur-md">
+          <span className="hidden sm:inline-flex items-center rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-ok shadow-sm">
             {mapStatus === "loading" && "Carregando mapa..."}
             {mapStatus === "pmtiles" && "Mapa vetorial ativo"}
             {mapStatus === "fallback" && "Base local"}
@@ -337,7 +345,7 @@ export function SalvadorMap({
             type="button"
             onClick={onToggleDark}
             aria-label={dark ? "Ativar tema claro" : "Ativar tema escuro"}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card/90 text-ink shadow-md backdrop-blur-md hover:bg-bg"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-ink shadow-md hover:bg-bg"
           >
             {dark ? <SunIcon className="h-4 w-4" /> : <MoonIcon className="h-4 w-4" />}
           </button>
@@ -361,7 +369,7 @@ export function SalvadorMap({
             type="button"
             onClick={recenterOnUser}
             aria-label="Centralizar na minha localização"
-            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card/95 text-ink shadow-lg backdrop-blur-md hover:bg-bg"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-ink shadow-lg hover:bg-bg"
           >
             <CrosshairIcon className="h-5 w-5" />
           </button>
@@ -378,7 +386,7 @@ export function SalvadorMap({
 
       {/* Card flutuante do pin selecionado */}
       {showSheet && selectedReport && (
-        <div className="absolute left-3 right-3 bottom-28 z-20 mx-auto max-w-md rounded-2xl border border-border bg-card/95 p-4 shadow-xl backdrop-blur-md md:left-24 md:right-auto md:bottom-8 md:w-96">
+        <div className="absolute left-3 right-3 bottom-28 z-20 mx-auto max-w-md rounded-2xl border border-border bg-card p-4 shadow-xl md:left-24 md:right-auto md:bottom-8 md:w-96">
           <div className="flex items-start justify-between gap-2">
             <div>
               <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(selectedReport.status)}`}>
@@ -420,7 +428,7 @@ export function SalvadorMap({
       {/* Bottom Sheet (mobile) / Painel flutuante (desktop) de relatos ativos */}
       {showSheet && !selectedReport && (
         <aside
-          className={`absolute left-3 right-3 bottom-20 z-10 rounded-2xl border border-border bg-card/95 shadow-xl backdrop-blur-md transition-all md:left-24 md:right-auto md:bottom-6 md:w-96 ${
+          className={`absolute left-3 right-3 bottom-20 z-10 rounded-2xl border border-border bg-card shadow-xl transition-all md:left-24 md:right-auto md:bottom-6 md:w-96 ${
             sheetExpanded ? "max-h-[58dvh]" : "max-h-24"
           } flex flex-col overflow-hidden`}
         >
