@@ -9,8 +9,10 @@ import type {
   VoteReportInput,
 } from "@salvavia/shared";
 
-const AUTH_BASE_URL = import.meta.env.VITE_AUTH_URL ?? "http://localhost:8787";
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8788";
+const AUTH_BASE_URL =
+  import.meta.env.VITE_AUTH_URL ?? (import.meta.env.DEV ? "http://localhost:8787" : "");
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:8788" : "");
 
 export class ApiClientError extends Error {
   constructor(
@@ -163,6 +165,7 @@ export function exportMyData(accessToken: string): Promise<Record<string, unknow
 }
 
 export async function fetchPublicReports(categories?: ReportCategory[]): Promise<PublicReport[]> {
+  if (!API_BASE_URL) return [];
   const qs = categories?.length ? `?categories=${encodeURIComponent(categories.join(","))}` : "";
   const data = await apiJson<{ reports: PublicReport[] }>(`${API_BASE_URL}/api/reports${qs}`);
   return data.reports;

@@ -86,7 +86,7 @@ export function SalvadorMap({
 }: SalvadorMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const [mapStatus, setMapStatus] = useState<"loading" | "pmtiles" | "fallback">("loading");
+  const [mapStatus, setMapStatus] = useState<"loading" | "pmtiles" | "fallback" | "error">("loading");
   const [selectedReport, setSelectedReport] = useState<PublicReport | null>(null);
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>("");
   const [sheetExpanded, setSheetExpanded] = useState(false);
@@ -306,6 +306,10 @@ export function SalvadorMap({
         });
       });
 
+      map.on("error", () => {
+        setMapStatus("error");
+      });
+
       mapRef.current = map;
       setMapStatus(hasLocalPmtiles ? "pmtiles" : "fallback");
     }
@@ -395,6 +399,7 @@ export function SalvadorMap({
             {mapStatus === "loading" && "Carregando mapa..."}
             {mapStatus === "pmtiles" && "Mapa vetorial ativo"}
             {mapStatus === "fallback" && "Base local"}
+            {mapStatus === "error" && "Erro ao ler PMTiles (Range)"}
           </span>
           <button
             type="button"

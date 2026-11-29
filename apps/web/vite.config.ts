@@ -7,6 +7,12 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      workbox: {
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
+        globIgnores: ["**/*.pmtiles"],
+      },
       manifest: {
         name: "SalvaVia — Mapa colaborativo de Salvador",
         short_name: "SalvaVia",
