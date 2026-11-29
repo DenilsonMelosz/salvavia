@@ -24,7 +24,7 @@ import {
   TrafficIcon,
 } from "./Icons.js";
 
-const PMTILES_URL = import.meta.env.VITE_PMTILES_URL ?? "/salvador.pmtiles";
+const PMTILES_URL = import.meta.env.VITE_PMTILES_URL || "/salvador.pmtiles";
 
 const LAYER_OPTIONS: Array<{
   id: ReportCategory;
