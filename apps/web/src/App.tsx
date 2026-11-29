@@ -1,4 +1,4 @@
-import { SALVADOR_MAP } from "@salvavia/shared";
+import { SALVADOR_MAP, SALVADOR_NEIGHBORHOODS, haversineMeters } from "@salvavia/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { AuthPanel } from "./components/AuthPanel.js";
@@ -16,20 +16,37 @@ import { MetricsPanel } from "./components/MetricsPanel.js";
 import { ModerationPanel } from "./components/ModerationPanel.js";
 import { QuestionsPanel } from "./components/QuestionsPanel.js";
 import { ReportForm } from "./components/ReportForm.js";
-import { SalvadorMap } from "./components/SalvadorMap.js";
+import { SalvadorMap, type PickedPlaceInfo } from "./components/SalvadorMap.js";
 import { ValidateNearPanel } from "./components/ValidateNearPanel.js";
 import { fetchMyProfile } from "./lib/api.js";
 
 type Tab = "mapa" | "relatar" | "validar" | "perguntas" | "metricas" | "moderacao" | "conta";
+
+function nearestNeighborhoodName(lat: number, lng: number): string {
+  let nearest = SALVADOR_NEIGHBORHOODS[0]?.name ?? "Centro";
+  let best = Infinity;
+  for (const n of SALVADOR_NEIGHBORHOODS) {
+    const d = haversineMeters(lat, lng, n.lat, n.lng);
+    if (d < best) {
+      best = d;
+      nearest = n.name;
+    }
+  }
+  return nearest;
+}
 
 export function App() {
   const [tab, setTab] = useState<Tab>("mapa");
   const [dark, setDark] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number }>({
+  const [mapPickConfirmMode, setMapPickConfirmMode] = useState(false);
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [pickedPlace, setPickedPlace] = useState<PickedPlaceInfo>({
     lat: SALVADOR_MAP.center[1],
     lng: SALVADOR_MAP.center[0],
+    neighborhood: "Centro",
+    city: "Salvador, BA",
   });
   const queryClient = useQueryClient();
 
@@ -55,6 +72,21 @@ export function App() {
     };
   }, []);
 
+  function handleUseGpsForReport() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const lat = Number(pos.coords.latitude.toFixed(5));
+      const lng = Number(pos.coords.longitude.toFixed(5));
+      setUserCoords({ lat, lng });
+      setPickedPlace({
+        lat,
+        lng,
+        neighborhood: nearestNeighborhoodName(lat, lng),
+        city: "Salvador, BA",
+      });
+    });
+  }
+
   const isModerator = profileQuery.data?.role === "moderator";
 
   const navItems: Array<{ id: Tab; label: string; Icon: typeof MapIcon }> = [
@@ -66,7 +98,7 @@ export function App() {
     { id: "conta", label: accessToken ? "Conta" : "Entrar", Icon: UserIcon },
   ];
 
-  const isDrawerOpen = tab !== "mapa";
+  const isDrawerOpen = tab !== "mapa" && !mapPickConfirmMode;
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-bg text-text">
@@ -82,7 +114,10 @@ export function App() {
         <div className="flex flex-col items-center gap-2 w-full px-2">
           <button
             type="button"
-            onClick={() => setTab("mapa")}
+            onClick={() => {
+              setMapPickConfirmMode(false);
+              setTab("mapa");
+            }}
             className="mb-2 flex h-11 w-11 items-center justify-center rounded-2xl bg-ink font-display text-lg font-semibold text-bg shadow-sm"
             aria-label="SalvaVia início"
           >
@@ -91,7 +126,10 @@ export function App() {
 
           <button
             type="button"
-            onClick={() => setTab("relatar")}
+            onClick={() => {
+              setMapPickConfirmMode(false);
+              setTab("relatar");
+            }}
             className={`mb-2 flex w-full flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-semibold transition ${
               tab === "relatar"
                 ? "bg-accent text-card shadow-sm"
@@ -108,7 +146,10 @@ export function App() {
               <button
                 key={id}
                 type="button"
-                onClick={() => setTab(id)}
+                onClick={() => {
+                  setMapPickConfirmMode(false);
+                  setTab(id);
+                }}
                 className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-medium transition ${
                   active ? "bg-ink text-bg" : "text-muted hover:bg-bg hover:text-ink"
                 }`}
@@ -128,9 +169,16 @@ export function App() {
           onToggleDark={() => setDark((d) => !d)}
           showSheet={tab === "mapa"}
           pickingLocation={tab === "relatar"}
-          pickedCoords={pickedCoords}
-          onPickCoords={setPickedCoords}
-          onOpenReport={() => setTab("relatar")}
+          mapPickConfirmMode={mapPickConfirmMode}
+          pickedPlace={pickedPlace}
+          userCoords={userCoords}
+          onUpdateUserCoords={setUserCoords}
+          onPickPlace={setPickedPlace}
+          onOpenReport={() => {
+            setMapPickConfirmMode(false);
+            setTab("relatar");
+          }}
+          onConfirmMapPick={() => setMapPickConfirmMode(false)}
         />
       </main>
 
@@ -154,7 +202,10 @@ export function App() {
             </div>
             <button
               type="button"
-              onClick={() => setTab("mapa")}
+              onClick={() => {
+                setMapPickConfirmMode(false);
+                setTab("mapa");
+              }}
               aria-label="Voltar para o mapa"
               className="flex h-9 w-9 items-center justify-center rounded-full bg-bg text-ink hover:opacity-80"
             >
@@ -166,8 +217,9 @@ export function App() {
             {tab === "relatar" && (
               <ReportForm
                 accessToken={accessToken}
-                pickedCoords={pickedCoords}
-                onPickCoords={setPickedCoords}
+                pickedPlace={pickedPlace}
+                onUseGps={handleUseGpsForReport}
+                onStartMapPick={() => setMapPickConfirmMode(true)}
                 onRequireLogin={() => setTab("conta")}
                 onCreated={() =>
                   void queryClient.invalidateQueries({ queryKey: ["public-reports"] })
@@ -215,7 +267,10 @@ export function App() {
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => {
+                setMapPickConfirmMode(false);
+                setTab(id);
+              }}
               className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition ${
                 active ? "text-ink font-semibold" : "text-muted"
               }`}

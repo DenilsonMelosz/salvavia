@@ -5,14 +5,16 @@ import {
   type ReportCategory,
   type Severity,
 } from "@salvavia/shared";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ApiClientError, createReport } from "../lib/api.js";
-import { CrosshairIcon, FloodIcon, InfraIcon, TrafficIcon } from "./Icons.js";
+import { CrosshairIcon, FloodIcon, InfraIcon, MapIcon, TrafficIcon } from "./Icons.js";
+import type { PickedPlaceInfo } from "./SalvadorMap.js";
 
 interface ReportFormProps {
   accessToken: string | null;
-  pickedCoords: { lat: number; lng: number };
-  onPickCoords: (coords: { lat: number; lng: number }) => void;
+  pickedPlace: PickedPlaceInfo;
+  onUseGps: () => void;
+  onStartMapPick: () => void;
   onRequireLogin: () => void;
   onCreated: () => void;
 }
@@ -30,8 +32,9 @@ const CATEGORY_CARDS: Array<{
 
 export function ReportForm({
   accessToken,
-  pickedCoords,
-  onPickCoords,
+  pickedPlace,
+  onUseGps,
+  onStartMapPick,
   onRequireLogin,
   onCreated,
 }: ReportFormProps) {
@@ -39,11 +42,15 @@ export function ReportForm({
   const [subtype, setSubtype] = useState<string>("");
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [severity, setSeverity] = useState<Severity | null>(null);
-  const [neighborhood, setNeighborhood] = useState("");
+  const [neighborhood, setNeighborhood] = useState(pickedPlace.neighborhood);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNeighborhood(pickedPlace.neighborhood);
+  }, [pickedPlace.neighborhood]);
 
   const form = REPORT_FORMS[category];
   const suggested = subtype ? suggestReportSeverity(category, subtype, selected) : "media";
@@ -69,23 +76,6 @@ export function ReportForm({
     });
   }
 
-  function useCurrentGps() {
-    if (!navigator.geolocation) {
-      setErrorMsg("Seu navegador não suporta geolocalização.");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        onPickCoords({
-          lat: Number(pos.coords.latitude.toFixed(5)),
-          lng: Number(pos.coords.longitude.toFixed(5)),
-        });
-        setErrorMsg(null);
-      },
-      () => setErrorMsg("Não foi possível obter a localização do aparelho."),
-    );
-  }
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!accessToken) {
@@ -106,8 +96,8 @@ export function ReportForm({
         subtype,
         details: selected,
         severity: effectiveSeverity,
-        lat: pickedCoords.lat,
-        lng: pickedCoords.lng,
+        lat: pickedPlace.lat,
+        lng: pickedPlace.lng,
         neighborhood: neighborhood || undefined,
         body,
       });
@@ -124,12 +114,16 @@ export function ReportForm({
     }
   }
 
+  const placeLine = [pickedPlace.street, neighborhood || pickedPlace.neighborhood, pickedPlace.city]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <section className="space-y-4">
       <div>
         <h2 className="font-display text-xl font-semibold text-ink">Relatar ocorrência</h2>
         <p className="text-xs text-muted">
-          Toque no mapa ao fundo ou use o GPS para marcar o ponto exato da rua.
+          Toque no mapa ao fundo ou use o GPS para marcar a rua exata.
         </p>
       </div>
 
@@ -158,22 +152,30 @@ export function ReportForm({
         })}
       </div>
 
-      {/* Localização selecionada no mapa */}
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-bg px-3 py-2.5">
+      {/* Localização legível (Rua, Bairro, Cidade) — nunca coordenadas cruas */}
+      <div className="rounded-xl border border-border bg-bg p-3 space-y-2.5">
         <div className="text-xs">
-          <span className="block font-medium text-ink">Ponto marcado no mapa</span>
-          <span className="text-muted">
-            {pickedCoords.lat.toFixed(4)}, {pickedCoords.lng.toFixed(4)}
-          </span>
+          <span className="block text-muted">Local marcado</span>
+          <strong className="text-sm text-ink">{placeLine}</strong>
         </div>
-        <button
-          type="button"
-          onClick={useCurrentGps}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-bg"
-        >
-          <CrosshairIcon className="h-3.5 w-3.5" />
-          Meu GPS
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onStartMapPick}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-ink hover:bg-bg"
+          >
+            <MapIcon className="h-3.5 w-3.5" />
+            Marcar no mapa
+          </button>
+          <button
+            type="button"
+            onClick={onUseGps}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-ink hover:bg-bg"
+          >
+            <CrosshairIcon className="h-3.5 w-3.5" />
+            Meu GPS
+          </button>
+        </div>
       </div>
 
       {form.alerts
@@ -243,7 +245,7 @@ export function ReportForm({
           ))}
 
         <label className="block text-xs font-medium text-ink">
-          Bairro (opcional)
+          Bairro
           <input
             type="text"
             value={neighborhood}

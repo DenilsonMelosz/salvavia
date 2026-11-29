@@ -37,9 +37,65 @@ const LAYER_OPTIONS: Array<{
   { id: "infraestrutura", label: "Infra", activeBg: "bg-layer-infra text-card border-layer-infra", Icon: InfraIcon },
 ];
 
+export interface PickedPlaceInfo {
+  lat: number;
+  lng: number;
+  street?: string;
+  neighborhood: string;
+  city: string;
+}
+
 function cssVar(name: string, fallback: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return v || fallback;
+}
+
+function findNearestNeighborhood(lat: number, lng: number): string {
+  let nearest = SALVADOR_NEIGHBORHOODS[0]?.name ?? "Salvador";
+  let bestDist = Infinity;
+  for (const n of SALVADOR_NEIGHBORHOODS) {
+    const d = haversineMeters(lat, lng, n.lat, n.lng);
+    if (d < bestDist) {
+      bestDist = d;
+      nearest = n.name;
+    }
+  }
+  return nearest;
+}
+
+function resolvePlaceFromMap(
+  map: maplibregl.Map | null,
+  lat: number,
+  lng: number,
+): PickedPlaceInfo {
+  const neighborhood = findNearestNeighborhood(lat, lng);
+  let street: string | undefined;
+
+  if (map) {
+    try {
+      const pt = map.project([lng, lat]);
+      const box: [maplibregl.PointLike, maplibregl.PointLike] = [
+        [pt.x - 18, pt.y - 18],
+        [pt.x + 18, pt.y + 18],
+      ];
+      const roadFeatures = map.queryRenderedFeatures(box, {
+        layers: ["roads-minor", "roads-major"].filter((id) => Boolean(map.getLayer(id))),
+      });
+      const roadName = roadFeatures.find((f) => typeof f.properties?.name === "string")?.properties
+        ?.name as string | undefined;
+      if (roadName) street = roadName;
+    } catch {
+      // ignora se camada ainda não carregou
+    }
+  }
+
+  return {
+    lat,
+    lng,
+    ...(street ? { street } : {}),
+    neighborhood,
+    city: "Salvador, BA",
+  };
 }
 
 function reportsToGeoJson(reports: PublicReport[]): GeoJSON.FeatureCollection {
@@ -59,6 +115,20 @@ function reportsToGeoJson(reports: PublicReport[]): GeoJSON.FeatureCollection {
   };
 }
 
+function pointToGeoJson(coords: { lat: number; lng: number } | null): GeoJSON.FeatureCollection {
+  if (!coords) return { type: "FeatureCollection", features: [] };
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [coords.lng, coords.lat] },
+        properties: {},
+      },
+    ],
+  };
+}
+
 function statusBadgeClass(status: string): string {
   if (status === "confirmado") return "bg-ok-bg text-ok";
   if (status === "em_verificacao") return "bg-warn-bg text-warn";
@@ -70,9 +140,13 @@ interface SalvadorMapProps {
   onToggleDark: () => void;
   showSheet: boolean;
   pickingLocation: boolean;
-  pickedCoords: { lat: number; lng: number };
-  onPickCoords: (coords: { lat: number; lng: number }) => void;
+  mapPickConfirmMode: boolean;
+  pickedPlace: PickedPlaceInfo;
+  userCoords: { lat: number; lng: number } | null;
+  onUpdateUserCoords: (coords: { lat: number; lng: number }) => void;
+  onPickPlace: (place: PickedPlaceInfo) => void;
   onOpenReport: () => void;
+  onConfirmMapPick: () => void;
 }
 
 export function SalvadorMap({
@@ -80,9 +154,13 @@ export function SalvadorMap({
   onToggleDark,
   showSheet,
   pickingLocation,
-  pickedCoords,
-  onPickCoords,
+  mapPickConfirmMode,
+  pickedPlace,
+  userCoords,
+  onUpdateUserCoords,
+  onPickPlace,
   onOpenReport,
+  onConfirmMapPick,
 }: SalvadorMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -90,6 +168,7 @@ export function SalvadorMap({
   const [selectedReport, setSelectedReport] = useState<PublicReport | null>(null);
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>("");
   const [sheetExpanded, setSheetExpanded] = useState(false);
+
   const [activeLayers, setActiveLayers] = useState<ReportCategory[]>([
     "alagamento",
     "transito",
@@ -112,23 +191,13 @@ export function SalvadorMap({
     navigator.geolocation.getCurrentPosition((pos) => {
       const lng = Number(pos.coords.longitude.toFixed(5));
       const lat = Number(pos.coords.latitude.toFixed(5));
-      mapRef.current?.flyTo({ center: [lng, lat], zoom: 15, duration: 700 });
+      onUpdateUserCoords({ lat, lng });
+      mapRef.current?.flyTo({ center: [lng, lat], zoom: 15.5, duration: 700 });
+      const resolved = resolvePlaceFromMap(mapRef.current, lat, lng);
       if (pickingLocation) {
-        onPickCoords({ lat, lng });
+        onPickPlace(resolved);
       } else {
-        // Detecta automaticamente o bairro mais próximo da posição atual (zero chamadas externas)
-        let nearest = SALVADOR_NEIGHBORHOODS[0];
-        let bestDist = Infinity;
-        for (const n of SALVADOR_NEIGHBORHOODS) {
-          const d = haversineMeters(lat, lng, n.lat, n.lng);
-          if (d < bestDist) {
-            bestDist = d;
-            nearest = n;
-          }
-        }
-        if (nearest && bestDist <= 5000) {
-          setSelectedNeighborhood(nearest.name);
-        }
+        setSelectedNeighborhood(resolved.neighborhood);
       }
     });
   }
@@ -186,7 +255,9 @@ export function SalvadorMap({
       const cBorder = cssVar("--border", "GrayText");
       const cMuted = cssVar("--muted", "GrayText");
       const cInk = cssVar("--ink", "CanvasText");
+      const cText = cssVar("--text", "CanvasText");
       const cCard = cssVar("--card", "Canvas");
+      const cAccent = cssVar("--accent", "Highlight");
       const cAlagamento = cssVar("--layer-alagamento", "Highlight");
       const cTransito = cssVar("--layer-transito", "Highlight");
       const cInfra = cssVar("--layer-infra", "GrayText");
@@ -242,11 +313,50 @@ export function SalvadorMap({
               filter: ["in", ["get", "kind"], ["literal", ["medium_road", "major_road", "highway"]]],
               paint: { "line-color": cAccentInk, "line-width": 2.2 },
             },
+            {
+              id: "roads-labels",
+              type: "symbol",
+              source: "salvador",
+              "source-layer": "roads",
+              minzoom: 13,
+              layout: {
+                "symbol-placement": "line",
+                "text-field": ["coalesce", ["get", "name:pt"], ["get", "name"]],
+                "text-font": ["Noto Sans Regular"],
+                "text-size": 11,
+                "text-max-angle": 30,
+              },
+              paint: {
+                "text-color": cText,
+                "text-halo-color": cCard,
+                "text-halo-width": 1.6,
+              },
+            },
+            {
+              id: "places-labels",
+              type: "symbol",
+              source: "salvador",
+              "source-layer": "places",
+              minzoom: 10,
+              layout: {
+                "text-field": ["coalesce", ["get", "name:pt"], ["get", "name"]],
+                "text-font": ["Noto Sans Regular"],
+                "text-size": ["interpolate", ["linear"], ["zoom"], 10, 11, 14, 14],
+              },
+              paint: {
+                "text-color": cInk,
+                "text-halo-color": cCard,
+                "text-halo-width": 2,
+              },
+            },
           ]
         : [{ id: "background", type: "background", paint: { "background-color": cBg } }];
 
       const style: maplibregl.StyleSpecification = {
         version: 8,
+        ...(hasLocalPmtiles
+          ? { glyphs: `${window.location.origin}/fonts/{fontstack}/{range}.pbf` }
+          : {}),
         sources: hasLocalPmtiles
           ? {
               salvador: {
@@ -299,6 +409,60 @@ export function SalvadorMap({
           },
         });
 
+        // Indicador da posição GPS do usuário
+        map.addSource("user-gps-source", {
+          type: "geojson",
+          data: pointToGeoJson(userCoords),
+        });
+        map.addLayer({
+          id: "user-gps-halo",
+          type: "circle",
+          source: "user-gps-source",
+          paint: {
+            "circle-radius": 16,
+            "circle-color": cAlagamento,
+            "circle-opacity": 0.25,
+          },
+        });
+        map.addLayer({
+          id: "user-gps-dot",
+          type: "circle",
+          source: "user-gps-source",
+          paint: {
+            "circle-radius": 7,
+            "circle-color": cAlagamento,
+            "circle-stroke-width": 2.5,
+            "circle-stroke-color": cCard,
+          },
+        });
+
+        // Pino de marcação ao relatar no mapa
+        map.addSource("picked-location-source", {
+          type: "geojson",
+          data: pointToGeoJson(pickingLocation ? pickedPlace : null),
+        });
+        map.addLayer({
+          id: "picked-location-halo",
+          type: "circle",
+          source: "picked-location-source",
+          paint: {
+            "circle-radius": 18,
+            "circle-color": cAccent,
+            "circle-opacity": 0.28,
+          },
+        });
+        map.addLayer({
+          id: "picked-location-pin",
+          type: "circle",
+          source: "picked-location-source",
+          paint: {
+            "circle-radius": 9,
+            "circle-color": cAccent,
+            "circle-stroke-width": 3,
+            "circle-stroke-color": cInk,
+          },
+        });
+
         map.on("click", "reports-pins", (e) => {
           const id = e.features?.[0]?.properties?.id as string | undefined;
           const found = (reportsQuery.data ?? []).find((r) => r.id === id) ?? null;
@@ -329,36 +493,47 @@ export function SalvadorMap({
     if (!map) return;
     const onClick = (e: maplibregl.MapMouseEvent) => {
       if (!pickingLocation) return;
-      onPickCoords({
-        lat: Number(e.lngLat.lat.toFixed(5)),
-        lng: Number(e.lngLat.lng.toFixed(5)),
-      });
+      const lat = Number(e.lngLat.lat.toFixed(5));
+      const lng = Number(e.lngLat.lng.toFixed(5));
+      onPickPlace(resolvePlaceFromMap(map, lat, lng));
     };
     map.on("click", onClick);
     return () => {
       map.off("click", onClick);
     };
-  }, [pickingLocation, onPickCoords]);
+  }, [pickingLocation, onPickPlace]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const src = map.getSource("reports-source") as maplibregl.GeoJSONSource | undefined;
-    if (src) {
-      src.setData(reportsToGeoJson(reportsQuery.data ?? []));
-    }
+    if (src) src.setData(reportsToGeoJson(reportsQuery.data ?? []));
   }, [reportsQuery.data]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const gpsSrc = map.getSource("user-gps-source") as maplibregl.GeoJSONSource | undefined;
+    if (gpsSrc) gpsSrc.setData(pointToGeoJson(userCoords));
+  }, [userCoords]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const pickSrc = map.getSource("picked-location-source") as maplibregl.GeoJSONSource | undefined;
+    if (pickSrc) pickSrc.setData(pointToGeoJson(pickingLocation ? pickedPlace : null));
+  }, [pickingLocation, pickedPlace]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-bg">
       {/* Canvas do mapa em tela cheia */}
       <div
         ref={containerRef}
-        className="absolute inset-0 h-full w-full"
+        className={`absolute inset-0 h-full w-full ${pickingLocation ? "cursor-crosshair" : ""}`}
         aria-label="Mapa interativo de Salvador"
       />
 
-      {/* Barra superior flutuante: marca, filtros de camada e tema */}
+      {/* Barra superior flutuante: marca, filtro de bairro, camadas e tema */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 md:left-24">
         <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-card px-2.5 py-1.5 shadow-md">
           <span className="font-display text-base font-semibold text-ink px-1.5">SalvaVia</span>
@@ -412,13 +587,25 @@ export function SalvadorMap({
         </div>
       </div>
 
-      {/* Banner de seleção de ponto no mapa */}
+      {/* Banner de seleção de ponto no mapa (mostra rua e bairro, nunca coordenadas cruas) */}
       {pickingLocation && (
-        <div className="pointer-events-none absolute top-20 left-1/2 z-20 -translate-x-1/2">
-          <div className="rounded-full bg-ink px-4 py-2 text-xs font-medium text-bg shadow-lg">
-            Toque no mapa para marcar o local ({pickedCoords.lat.toFixed(4)},{" "}
-            {pickedCoords.lng.toFixed(4)})
+        <div className="pointer-events-none absolute top-20 left-1/2 z-20 -translate-x-1/2 w-[90%] max-w-md flex flex-col items-center gap-2">
+          <div className="rounded-2xl bg-ink px-4 py-2 text-center text-xs font-medium text-bg shadow-lg">
+            Toque no mapa para marcar:{" "}
+            <strong>
+              {pickedPlace.street ? `${pickedPlace.street} · ` : ""}
+              {pickedPlace.neighborhood}, {pickedPlace.city}
+            </strong>
           </div>
+          {mapPickConfirmMode && (
+            <button
+              type="button"
+              onClick={onConfirmMapPick}
+              className="pointer-events-auto rounded-full bg-accent px-5 py-2 text-xs font-semibold text-card shadow-lg"
+            >
+              Confirmar este ponto
+            </button>
+          )}
         </div>
       )}
 
