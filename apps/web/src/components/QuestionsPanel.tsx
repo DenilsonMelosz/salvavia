@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ApiClientError,
   createAnswer,
@@ -10,19 +10,37 @@ import {
   lookupCep,
   voteAnswer,
 } from "../lib/api.js";
+import { CrosshairIcon, MapIcon } from "./Icons.js";
+import type { PickedPlaceInfo } from "./SalvadorMap.js";
 
 interface QuestionsPanelProps {
   accessToken: string | null;
+  pickedPlace: PickedPlaceInfo;
+  onUseGps: () => void;
+  onStartMapPick: () => void;
   onRequireLogin: () => void;
 }
 
-export function QuestionsPanel({ accessToken, onRequireLogin }: QuestionsPanelProps) {
+export function QuestionsPanel({
+  accessToken,
+  pickedPlace,
+  onUseGps,
+  onStartMapPick,
+  onRequireLogin,
+}: QuestionsPanelProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [placeLabel, setPlaceLabel] = useState("");
+  const [placeLabel, setPlaceLabel] = useState(() =>
+    [pickedPlace.street, pickedPlace.neighborhood].filter(Boolean).join(", "),
+  );
   const [cep, setCep] = useState("");
   const [body, setBody] = useState("");
   const [answerBody, setAnswerBody] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const label = [pickedPlace.street, pickedPlace.neighborhood].filter(Boolean).join(", ");
+    if (label) setPlaceLabel(label);
+  }, [pickedPlace.street, pickedPlace.neighborhood]);
 
   const listQuery = useQuery({
     queryKey: ["questions", accessToken],
@@ -59,6 +77,8 @@ export function QuestionsPanel({ accessToken, onRequireLogin }: QuestionsPanelPr
       const q = await createQuestion(accessToken, {
         placeLabel,
         cep: cep || undefined,
+        lat: pickedPlace.lat,
+        lng: pickedPlace.lng,
         body,
       });
       setPlaceLabel("");
@@ -125,6 +145,24 @@ export function QuestionsPanel({ accessToken, onRequireLogin }: QuestionsPanelPr
         {msg && <div className="rounded-lg bg-ok-bg p-3 text-xs text-ok">{msg}</div>}
 
         <form onSubmit={handleCreateQuestion} className="space-y-3 border-b border-border pb-4">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onStartMapPick}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg px-3 py-1.5 text-xs font-medium text-ink hover:bg-card"
+            >
+              <MapIcon className="h-3.5 w-3.5" />
+              Marcar rua no mapa
+            </button>
+            <button
+              type="button"
+              onClick={onUseGps}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg px-3 py-1.5 text-xs font-medium text-ink hover:bg-card"
+            >
+              <CrosshairIcon className="h-3.5 w-3.5" />
+              Meu GPS
+            </button>
+          </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <input
               type="text"

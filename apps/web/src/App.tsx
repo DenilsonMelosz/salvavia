@@ -168,7 +168,7 @@ export function App() {
           dark={dark}
           onToggleDark={() => setDark((d) => !d)}
           showSheet={tab === "mapa"}
-          pickingLocation={tab === "relatar"}
+          pickingLocation={tab === "relatar" || tab === "perguntas"}
           mapPickConfirmMode={mapPickConfirmMode}
           pickedPlace={pickedPlace}
           userCoords={userCoords}
@@ -235,6 +235,9 @@ export function App() {
             {tab === "perguntas" && (
               <QuestionsPanel
                 accessToken={accessToken}
+                pickedPlace={pickedPlace}
+                onUseGps={handleUseGpsForReport}
+                onStartMapPick={() => setMapPickConfirmMode(true)}
                 onRequireLogin={() => setTab("conta")}
               />
             )}
