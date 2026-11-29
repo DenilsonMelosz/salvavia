@@ -359,6 +359,30 @@ export class PostgresContentStore implements ContentStore {
     return mapReportRow(row);
   }
 
+  async listAuthorReports(authorKey: string): Promise<PublicReportDto[]> {
+    const rows = await this.sql<DbReportRow[]>`
+      SELECT *, ST_Y(geom::geometry) AS lat, ST_X(geom::geometry) AS lng
+      FROM reports
+      WHERE author_key = ${authorKey}
+      ORDER BY created_at DESC
+      LIMIT 50
+    `;
+    return rows.map(mapReportRow);
+  }
+
+  async deleteOwnReport(reportId: string, authorKey: string): Promise<void> {
+    const [existing] = await this.sql<Array<{ author_key: string | null }>>`
+      SELECT author_key FROM reports WHERE id = ${reportId}
+    `;
+    if (!existing) {
+      throw new DomainError(404, "RELATO_NAO_ENCONTRADO", "Relato não encontrado.");
+    }
+    if (existing.author_key !== authorKey) {
+      throw new DomainError(403, "SEM_PERMISSAO", "Você só pode excluir os seus próprios relatos.");
+    }
+    await this.sql`DELETE FROM reports WHERE id = ${reportId} AND author_key = ${authorKey}`;
+  }
+
   async voteReport(
     reportId: string,
     authorKey: string,

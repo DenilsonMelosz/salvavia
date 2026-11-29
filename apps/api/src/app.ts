@@ -65,7 +65,7 @@ export function createApiApp(deps: ApiAppDeps) {
     "/api/*",
     cors({
       origin: deps.allowedOrigin,
-      allowMethods: ["GET", "POST", "OPTIONS"],
+      allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
       allowHeaders: ["Content-Type", "Authorization"],
     }),
   );
@@ -173,6 +173,16 @@ export function createApiApp(deps: ApiAppDeps) {
     }
     const report = await deps.store.createReport(c.get("claims")!.sub, parsed.data, nowDate());
     return c.json({ report }, 201);
+  });
+
+  app.get("/api/me/reports", requireAuth, async (c) => {
+    const reports = await deps.store.listAuthorReports(c.get("claims")!.sub);
+    return c.json({ reports });
+  });
+
+  app.delete("/api/reports/:id", requireAuth, async (c) => {
+    await deps.store.deleteOwnReport(c.req.param("id"), c.get("claims")!.sub);
+    return c.body(null, 204);
   });
 
   app.post("/api/reports/:id/vote", requireAuth, async (c) => {

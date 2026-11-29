@@ -40,7 +40,7 @@ export function ReportForm({
   onCreated,
 }: ReportFormProps) {
   const [category, setCategory] = useState<ReportCategory>("alagamento");
-  const [subtype, setSubtype] = useState<string>("");
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [severity, setSeverity] = useState<Severity | null>(null);
   const [neighborhood, setNeighborhood] = useState(pickedPlace.neighborhood);
@@ -54,14 +54,26 @@ export function ReportForm({
   }, [pickedPlace.neighborhood]);
 
   const form = REPORT_FORMS[category];
-  const suggested = subtype ? suggestReportSeverity(category, subtype, selected) : "media";
+  const primarySubtype = selectedTypes[0] ?? "";
+  const suggested = primarySubtype
+    ? suggestReportSeverity(category, primarySubtype, selected)
+    : "media";
   const effectiveSeverity = severity ?? suggested;
 
   function handleCategoryChange(next: ReportCategory) {
     setCategory(next);
-    setSubtype("");
+    setSelectedTypes([]);
     setSelected({});
     setSeverity(null);
+  }
+
+  function toggleType(typeId: string) {
+    setSelectedTypes((prev) => {
+      if (form.multiType) {
+        return prev.includes(typeId) ? prev.filter((x) => x !== typeId) : [...prev, typeId];
+      }
+      return prev.includes(typeId) ? [] : [typeId];
+    });
   }
 
   function toggleOption(groupId: string, label: string, multi?: boolean) {
@@ -83,7 +95,7 @@ export function ReportForm({
       onRequireLogin();
       return;
     }
-    if (!subtype) {
+    if (!primarySubtype) {
       setErrorMsg("Escolha o que houve antes de enviar.");
       return;
     }
@@ -92,10 +104,14 @@ export function ReportForm({
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
+      const detailsPayload: Record<string, string | string[]> = { ...selected };
+      if (selectedTypes.length > 1) {
+        detailsPayload.extras = selectedTypes.slice(1);
+      }
       await createReport(accessToken, {
         category,
-        subtype,
-        details: selected,
+        subtype: primarySubtype,
+        details: detailsPayload,
         severity: effectiveSeverity,
         lat: pickedPlace.lat,
         lng: pickedPlace.lng,
@@ -103,7 +119,7 @@ export function ReportForm({
         body,
       });
       setBody("");
-      setSubtype("");
+      setSelectedTypes([]);
       setSelected({});
       setSeverity(null);
       setSuccessMsg("Relato enviado! Ele entra no mapa após o atraso de proteção (1 a 4 min).");
@@ -180,7 +196,7 @@ export function ReportForm({
       </div>
 
       {form.alerts
-        .filter((a) => !a.when || (subtype && a.when.includes(subtype)))
+        .filter((a) => !a.when || selectedTypes.some((st) => a.when!.includes(st)))
         .map((a, idx) => (
           <div key={idx} className="rounded-xl bg-warn-bg p-3 text-xs text-warn">
             {a.text}
@@ -199,27 +215,35 @@ export function ReportForm({
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <span className="block text-xs font-semibold text-ink mb-2">{form.question}</span>
+          <span className="block text-xs font-semibold text-ink mb-2">
+            {form.question}{" "}
+            {form.multiType && (
+              <span className="font-normal text-muted">(pode marcar vários)</span>
+            )}
+          </span>
           <div className="flex flex-wrap gap-1.5">
-            {form.types.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSubtype(t.id)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${
-                  subtype === t.id
-                    ? "bg-accent text-card border-accent"
-                    : "bg-bg text-text border-border hover:border-ink-3"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+            {form.types.map((t) => {
+              const active = selectedTypes.includes(t.id);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => toggleType(t.id)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${
+                    active
+                      ? "bg-accent text-card border-accent"
+                      : "bg-bg text-text border-border hover:border-ink-3"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {form.groups
-          .filter((g) => !g.when || (subtype && g.when.includes(subtype)))
+          .filter((g) => !g.when || selectedTypes.some((st) => g.when!.includes(st)))
           .map((g) => (
             <div key={g.id} className="space-y-1.5">
               <span className="block text-xs font-medium text-ink">{g.label}</span>
@@ -231,9 +255,9 @@ export function ReportForm({
                       key={o.label}
                       type="button"
                       onClick={() => toggleOption(g.id, o.label, g.multi)}
-                      className={`rounded-lg px-2.5 py-1.5 text-xs border transition ${
+                      className={`rounded-lg px-2.5 py-1.5 text-xs font-medium border transition ${
                         active
-                          ? "bg-ink-2 text-bg border-ink-2"
+                          ? "bg-ink text-bg border-ink"
                           : "bg-bg text-text border-border hover:border-ink-3"
                       }`}
                     >

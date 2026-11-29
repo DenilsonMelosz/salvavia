@@ -140,6 +140,8 @@ export interface ContentStore {
   }): Promise<PublicReportDto[]>;
 
   createReport(authorKey: string, input: CreateReportInput, now: Date): Promise<PublicReportDto>;
+  listAuthorReports(authorKey: string): Promise<PublicReportDto[]>;
+  deleteOwnReport(reportId: string, authorKey: string): Promise<void>;
 
   voteReport(
     reportId: string,

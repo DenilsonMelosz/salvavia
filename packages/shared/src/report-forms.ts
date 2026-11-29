@@ -29,6 +29,7 @@ export interface ReportTextField {
 
 export interface ReportFormConfig {
   question: string;
+  multiType?: boolean;
   types: readonly ReportTypeOption[];
   groups: readonly ReportDetailGroup[];
   texts: readonly ReportTextField[];
@@ -295,6 +296,7 @@ export const REPORT_FORMS: Record<ReportCategory, ReportFormConfig> = {
 
   ruido: {
     question: "De onde vem o barulho ou aglomeração?",
+    multiType: true,
     types: [
       { id: "paredao", label: "Som automotivo ou paredão" },
       { id: "festa", label: "Festa ou evento" },

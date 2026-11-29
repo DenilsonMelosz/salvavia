@@ -1,10 +1,13 @@
 import { PRIVACY_LOGIN_HINT, PRIVACY_PROMISE_SHORT, type MeResponse } from "@salvavia/shared";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import {
   ApiClientError,
   createAppeal,
   deleteMyAccount,
+  deleteMyReport,
   exportMyData,
+  fetchMyReports,
   logoutSession,
   requestLoginCode,
   verifyLoginCode,
@@ -30,6 +33,27 @@ export function AuthPanel({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
+
+  const myReportsQuery = useQuery({
+    queryKey: ["my-reports", accessToken],
+    queryFn: () => fetchMyReports(accessToken!),
+    enabled: Boolean(accessToken),
+  });
+
+  async function handleDeleteReport(reportId: string) {
+    if (!accessToken) return;
+    setErrorMsg(null);
+    try {
+      await deleteMyReport(accessToken, reportId);
+      setInfoMsg("Relato excluído.");
+      await myReportsQuery.refetch();
+      await queryClient.invalidateQueries({ queryKey: ["public-reports"] });
+      onRefreshProfile();
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Erro ao excluir relato.");
+    }
+  }
 
   async function handleRequestCode(e: FormEvent) {
     e.preventDefault();
@@ -172,6 +196,42 @@ export function AuthPanel({
                 ))}
               </div>
             )}
+
+            <div className="space-y-2 border-t border-border pt-4">
+              <h3 className="text-xs font-semibold text-ink">
+                Meus relatos ({myReportsQuery.data?.length ?? 0})
+              </h3>
+              {myReportsQuery.isLoading && (
+                <p className="text-xs text-muted">Carregando seus relatos...</p>
+              )}
+              {myReportsQuery.data && myReportsQuery.data.length === 0 && (
+                <p className="text-xs text-muted">Você ainda não publicou relatos.</p>
+              )}
+              {myReportsQuery.data && myReportsQuery.data.length > 0 && (
+                <ul className="space-y-2">
+                  {myReportsQuery.data.map((r) => (
+                    <li
+                      key={r.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border bg-bg p-2.5 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <strong className="capitalize text-ink">
+                          {r.category} · {r.subtype}
+                        </strong>
+                        {r.body && <p className="truncate text-muted">{r.body}</p>}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteReport(r.id)}
+                        className="shrink-0 rounded-lg border border-danger px-2.5 py-1 text-xs font-medium text-danger hover:bg-danger-bg"
+                      >
+                        Excluir
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
 
             <div className="space-y-3 border-t border-border pt-4">
               <button

@@ -164,6 +164,20 @@ export function exportMyData(accessToken: string): Promise<Record<string, unknow
   });
 }
 
+export async function fetchMyReports(accessToken: string): Promise<PublicReport[]> {
+  const data = await apiJson<{ reports: PublicReport[] }>(`${API_BASE_URL}/api/me/reports`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  return data.reports;
+}
+
+export function deleteMyReport(accessToken: string, reportId: string): Promise<void> {
+  return apiJson(`${API_BASE_URL}/api/reports/${reportId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+}
+
 export async function fetchPublicReports(categories?: ReportCategory[]): Promise<PublicReport[]> {
   if (!API_BASE_URL) return [];
   const qs = categories?.length ? `?categories=${encodeURIComponent(categories.join(","))}` : "";

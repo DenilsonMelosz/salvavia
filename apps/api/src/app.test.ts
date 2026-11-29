@@ -224,4 +224,46 @@ describe("apps/api Fase 0 e Fase 1", () => {
     const list = await app.request("/api/reports");
     expect(((await list.json()) as { reports: unknown[] }).reports).toHaveLength(0);
   });
+
+  it("permite ao próprio autor listar e excluir seu relato, mas bloqueia outro usuário", async () => {
+    const ownerToken = await tokenFor("owner_1");
+    const otherToken = await tokenFor("other_1");
+
+    const createRes = await app.request("/api/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${ownerToken}` },
+      body: JSON.stringify({
+        category: "ruido",
+        subtype: "paredao",
+        lat: -12.9225,
+        lng: -38.4044,
+        neighborhood: "Trobogy",
+        body: "Paredão na rua",
+      }),
+    });
+    const { report } = (await createRes.json()) as { report: { id: string } };
+
+    const myReportsRes = await app.request("/api/me/reports", {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    expect(myReportsRes.status).toBe(200);
+    expect(((await myReportsRes.json()) as { reports: unknown[] }).reports).toHaveLength(1);
+
+    const forbiddenDel = await app.request(`/api/reports/${report.id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${otherToken}` },
+    });
+    expect(forbiddenDel.status).toBe(403);
+
+    const okDel = await app.request(`/api/reports/${report.id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    expect(okDel.status).toBe(204);
+
+    const afterDel = await app.request("/api/me/reports", {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    expect(((await afterDel.json()) as { reports: unknown[] }).reports).toHaveLength(0);
+  });
 });

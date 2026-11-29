@@ -364,6 +364,24 @@ export class InMemoryContentStore implements ContentStore {
     return this.toPublicReport(report);
   }
 
+  async listAuthorReports(authorKey: string): Promise<PublicReportDto[]> {
+    return [...this.reports.values()]
+      .filter((r) => r.authorKey === authorKey)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((r) => this.toPublicReport(r));
+  }
+
+  async deleteOwnReport(reportId: string, authorKey: string): Promise<void> {
+    const report = this.reports.get(reportId);
+    if (!report) {
+      throw new DomainError(404, "RELATO_NAO_ENCONTRADO", "Relato não encontrado.");
+    }
+    if (report.authorKey !== authorKey) {
+      throw new DomainError(403, "SEM_PERMISSAO", "Você só pode excluir os seus próprios relatos.");
+    }
+    this.reports.delete(reportId);
+  }
+
   async voteReport(reportId: string, authorKey: string, input: VoteReportInput, now: Date) {
     this.assertNotRestricted(authorKey, now);
     const report = this.reports.get(reportId);
