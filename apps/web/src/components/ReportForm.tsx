@@ -1,34 +1,46 @@
 import {
+  PRIVACY_EMERGENCY_NOTICE,
   REPORT_FORMS,
-  SALVADOR_MAP,
   suggestReportSeverity,
   type ReportCategory,
   type Severity,
 } from "@salvavia/shared";
 import { useState, type FormEvent } from "react";
 import { ApiClientError, createReport } from "../lib/api.js";
+import { CrosshairIcon, FloodIcon, InfraIcon, TrafficIcon } from "./Icons.js";
 
 interface ReportFormProps {
   accessToken: string | null;
+  pickedCoords: { lat: number; lng: number };
+  onPickCoords: (coords: { lat: number; lng: number }) => void;
   onRequireLogin: () => void;
   onCreated: () => void;
 }
 
-const CATEGORY_LABELS: Record<ReportCategory, { label: string; icon: string }> = {
-  alagamento: { label: "Alagamento", icon: "≈" },
-  transito: { label: "Trânsito", icon: "▲" },
-  infraestrutura: { label: "Infraestrutura", icon: "■" },
-};
+const CATEGORY_CARDS: Array<{
+  id: ReportCategory;
+  label: string;
+  desc: string;
+  Icon: typeof FloodIcon;
+}> = [
+  { id: "alagamento", label: "Alagamento", desc: "Chuva, bueiro, encosta", Icon: FloodIcon },
+  { id: "transito", label: "Trânsito", desc: "Acidente, via parada", Icon: TrafficIcon },
+  { id: "infraestrutura", label: "Infra", desc: "Buraco, luz, fio caído", Icon: InfraIcon },
+];
 
-export function ReportForm({ accessToken, onRequireLogin, onCreated }: ReportFormProps) {
+export function ReportForm({
+  accessToken,
+  pickedCoords,
+  onPickCoords,
+  onRequireLogin,
+  onCreated,
+}: ReportFormProps) {
   const [category, setCategory] = useState<ReportCategory>("alagamento");
   const [subtype, setSubtype] = useState<string>("");
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [severity, setSeverity] = useState<Severity | null>(null);
   const [neighborhood, setNeighborhood] = useState("");
   const [body, setBody] = useState("");
-  const [lat, setLat] = useState<number>(SALVADOR_MAP.center[1]);
-  const [lng, setLng] = useState<number>(SALVADOR_MAP.center[0]);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -57,6 +69,23 @@ export function ReportForm({ accessToken, onRequireLogin, onCreated }: ReportFor
     });
   }
 
+  function useCurrentGps() {
+    if (!navigator.geolocation) {
+      setErrorMsg("Seu navegador não suporta geolocalização.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        onPickCoords({
+          lat: Number(pos.coords.latitude.toFixed(5)),
+          lng: Number(pos.coords.longitude.toFixed(5)),
+        });
+        setErrorMsg(null);
+      },
+      () => setErrorMsg("Não foi possível obter a localização do aparelho."),
+    );
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!accessToken) {
@@ -77,8 +106,8 @@ export function ReportForm({ accessToken, onRequireLogin, onCreated }: ReportFor
         subtype,
         details: selected,
         severity: effectiveSeverity,
-        lat,
-        lng,
+        lat: pickedCoords.lat,
+        lng: pickedCoords.lng,
         neighborhood: neighborhood || undefined,
         body,
       });
@@ -86,7 +115,7 @@ export function ReportForm({ accessToken, onRequireLogin, onCreated }: ReportFor
       setSubtype("");
       setSelected({});
       setSeverity(null);
-      setSuccessMsg("Relato enviado! Ele aparece no mapa após o atraso de proteção (1 a 4 min).");
+      setSuccessMsg("Relato enviado! Ele entra no mapa após o atraso de proteção (1 a 4 min).");
       onCreated();
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Erro ao enviar relato.");
@@ -96,63 +125,88 @@ export function ReportForm({ accessToken, onRequireLogin, onCreated }: ReportFor
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5 space-y-5 max-w-2xl">
+    <section className="space-y-4">
       <div>
-        <h2 className="font-display text-lg font-semibold text-ink">Relatar ocorrência</h2>
+        <h2 className="font-display text-xl font-semibold text-ink">Relatar ocorrência</h2>
         <p className="text-xs text-muted">
-          Escolha a categoria, o que houve e marque os detalhes visíveis no local.
+          Toque no mapa ao fundo ou use o GPS para marcar o ponto exato da rua.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {(Object.keys(CATEGORY_LABELS) as ReportCategory[]).map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => handleCategoryChange(cat)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium border ${
-              category === cat
-                ? "bg-ink text-bg border-ink"
-                : "bg-bg text-ink border-border hover:bg-card"
-            }`}
-          >
-            <span aria-hidden="true">{CATEGORY_LABELS[cat].icon}</span>
-            {CATEGORY_LABELS[cat].label}
-          </button>
-        ))}
+      {/* Cards visuais de categoria */}
+      <div className="grid grid-cols-3 gap-2">
+        {CATEGORY_CARDS.map(({ id, label, desc, Icon }) => {
+          const active = category === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => handleCategoryChange(id)}
+              className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
+                active
+                  ? "border-ink bg-ink text-bg shadow-sm"
+                  : "border-border bg-bg text-ink hover:border-ink-3"
+              }`}
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span className="text-xs font-semibold">{label}</span>
+              <span className={`text-[10px] leading-tight ${active ? "text-bg/80" : "text-muted"}`}>
+                {desc}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Localização selecionada no mapa */}
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-bg px-3 py-2.5">
+        <div className="text-xs">
+          <span className="block font-medium text-ink">Ponto marcado no mapa</span>
+          <span className="text-muted">
+            {pickedCoords.lat.toFixed(4)}, {pickedCoords.lng.toFixed(4)}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={useCurrentGps}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-bg"
+        >
+          <CrosshairIcon className="h-3.5 w-3.5" />
+          Meu GPS
+        </button>
       </div>
 
       {form.alerts
         .filter((a) => !a.when || (subtype && a.when.includes(subtype)))
         .map((a, idx) => (
-          <div key={idx} className="rounded-lg bg-warn-bg p-3 text-xs text-warn">
+          <div key={idx} className="rounded-xl bg-warn-bg p-3 text-xs text-warn">
             {a.text}
           </div>
         ))}
 
       {errorMsg && (
-        <div role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger">
+        <div role="alert" className="rounded-xl bg-danger-bg p-3 text-xs text-danger">
           {errorMsg}
         </div>
       )}
 
       {successMsg && (
-        <div className="rounded-lg bg-ok-bg p-3 text-sm text-ok">{successMsg}</div>
+        <div className="rounded-xl bg-ok-bg p-3 text-xs text-ok">{successMsg}</div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <span className="block text-sm font-medium text-ink mb-2">{form.question}</span>
-          <div className="flex flex-wrap gap-2">
+          <span className="block text-xs font-semibold text-ink mb-2">{form.question}</span>
+          <div className="flex flex-wrap gap-1.5">
             {form.types.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setSubtype(t.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium border ${
+                className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${
                   subtype === t.id
                     ? "bg-accent text-card border-accent"
-                    : "bg-bg text-text border-border"
+                    : "bg-bg text-text border-border hover:border-ink-3"
                 }`}
               >
                 {t.label}
@@ -174,10 +228,10 @@ export function ReportForm({ accessToken, onRequireLogin, onCreated }: ReportFor
                       key={o.label}
                       type="button"
                       onClick={() => toggleOption(g.id, o.label, g.multi)}
-                      className={`rounded-md px-2.5 py-1 text-xs border ${
+                      className={`rounded-lg px-2.5 py-1.5 text-xs border transition ${
                         active
                           ? "bg-ink-2 text-bg border-ink-2"
-                          : "bg-bg text-text border-border"
+                          : "bg-bg text-text border-border hover:border-ink-3"
                       }`}
                     >
                       {o.label}
@@ -188,38 +242,16 @@ export function ReportForm({ accessToken, onRequireLogin, onCreated }: ReportFor
             </div>
           ))}
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block text-xs font-medium text-ink">
-            Bairro (opcional)
-            <input
-              type="text"
-              value={neighborhood}
-              onChange={(e) => setNeighborhood(e.target.value)}
-              placeholder="Ex.: Barra"
-              className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-1.5 text-sm text-text"
-            />
-          </label>
-          <label className="block text-xs font-medium text-ink">
-            Latitude
-            <input
-              type="number"
-              step="0.0001"
-              value={lat}
-              onChange={(e) => setLat(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-1.5 text-sm text-text"
-            />
-          </label>
-          <label className="block text-xs font-medium text-ink">
-            Longitude
-            <input
-              type="number"
-              step="0.0001"
-              value={lng}
-              onChange={(e) => setLng(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-1.5 text-sm text-text"
-            />
-          </label>
-        </div>
+        <label className="block text-xs font-medium text-ink">
+          Bairro (opcional)
+          <input
+            type="text"
+            value={neighborhood}
+            onChange={(e) => setNeighborhood(e.target.value)}
+            placeholder="Ex.: Barra, Rio Vermelho, Pituba..."
+            className="mt-1 w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-accent"
+          />
+        </label>
 
         <label className="block text-xs font-medium text-ink">
           Descrição curta (opcional, máx. 280 caracteres)
@@ -229,23 +261,26 @@ export function ReportForm({ accessToken, onRequireLogin, onCreated }: ReportFor
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder={form.descriptionPlaceholder}
-            className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text"
+            className="mt-1 w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-accent"
           />
         </label>
 
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <span className="text-xs text-muted">
-            Gravidade sugerida: <strong className="text-ink">{effectiveSeverity}</strong> (
-            {form.severityLegend[effectiveSeverity]})
-          </span>
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-bg hover:bg-ink-2 disabled:opacity-60"
-          >
-            {busy ? "Enviando..." : accessToken ? "Publicar relato" : "Entrar para relatar"}
-          </button>
+        <div className="rounded-xl border border-border bg-bg p-3 flex items-center justify-between gap-2 text-xs">
+          <span className="text-muted">Gravidade sugerida</span>
+          <strong className="text-ink">
+            {effectiveSeverity} · {form.severityLegend[effectiveSeverity]}
+          </strong>
         </div>
+
+        <button
+          type="submit"
+          disabled={busy}
+          className="w-full h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-bg hover:bg-ink-2 disabled:opacity-60"
+        >
+          {busy ? "Enviando..." : accessToken ? "Publicar relato" : "Entrar para relatar"}
+        </button>
+
+        <p className="text-[11px] leading-relaxed text-muted">{PRIVACY_EMERGENCY_NOTICE}</p>
       </form>
     </section>
   );
