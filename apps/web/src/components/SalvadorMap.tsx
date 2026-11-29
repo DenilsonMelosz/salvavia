@@ -2,6 +2,7 @@ import {
   PRIVACY_EMERGENCY_NOTICE,
   SALVADOR_MAP,
   SALVADOR_NEIGHBORHOODS,
+  haversineMeters,
   type ReportCategory,
 } from "@salvavia/shared";
 import { useQuery } from "@tanstack/react-query";
@@ -114,6 +115,20 @@ export function SalvadorMap({
       mapRef.current?.flyTo({ center: [lng, lat], zoom: 15, duration: 700 });
       if (pickingLocation) {
         onPickCoords({ lat, lng });
+      } else {
+        // Detecta automaticamente o bairro mais próximo da posição atual (zero chamadas externas)
+        let nearest = SALVADOR_NEIGHBORHOODS[0];
+        let bestDist = Infinity;
+        for (const n of SALVADOR_NEIGHBORHOODS) {
+          const d = haversineMeters(lat, lng, n.lat, n.lng);
+          if (d < bestDist) {
+            bestDist = d;
+            nearest = n;
+          }
+        }
+        if (nearest && bestDist <= 5000) {
+          setSelectedNeighborhood(nearest.name);
+        }
       }
     });
   }
