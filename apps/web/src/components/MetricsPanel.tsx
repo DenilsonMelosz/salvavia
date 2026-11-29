@@ -31,7 +31,7 @@ export function MetricsPanel({ accessToken, isModerator }: MetricsPanelProps) {
 
       {query.data && (
         <div className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-4">
             <div className="rounded-lg border border-border bg-bg p-3">
               <div className="text-xs text-muted">Alagamento</div>
               <div className="text-xl font-semibold text-ink">
@@ -48,6 +48,12 @@ export function MetricsPanel({ accessToken, isModerator }: MetricsPanelProps) {
               <div className="text-xs text-muted">Infraestrutura</div>
               <div className="text-xl font-semibold text-ink">
                 {query.data.totalsByCategory.infraestrutura}
+              </div>
+            </div>
+            <div className="rounded-lg border border-border bg-bg p-3">
+              <div className="text-xs text-muted">Paredão / Ruído</div>
+              <div className="text-xl font-semibold text-ink">
+                {query.data.totalsByCategory.ruido}
               </div>
             </div>
           </div>

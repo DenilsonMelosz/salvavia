@@ -292,6 +292,47 @@ export const REPORT_FORMS: Record<ReportCategory, ReportFormConfig> = {
     descriptionPlaceholder:
       "Ex.: buraco fundo logo depois da faixa de pedestre, difícil de ver à noite.",
   },
+
+  ruido: {
+    question: "De onde vem o barulho ou aglomeração?",
+    types: [
+      { id: "paredao", label: "Som automotivo ou paredão" },
+      { id: "festa", label: "Festa ou evento" },
+      { id: "aglomeracao", label: "Aglomeração com tumulto", severity: "media" },
+      { id: "bar", label: "Bar ou estabelecimento" },
+      { id: "obra", label: "Obra fora do horário" },
+      { id: "fogos", label: "Fogos" },
+      { id: "alarme", label: "Alarme disparado" },
+    ],
+    groups: [
+      {
+        id: "desde",
+        label: "Desde quando?",
+        shortLabel: "Há",
+        options: [opt("Menos de 1 hora"), opt("1 a 3 horas"), opt("Mais de 3 horas", "media")],
+      },
+      {
+        id: "horario",
+        label: "Horário",
+        options: [opt("Dia"), opt("Noite"), opt("Madrugada", "media")],
+      },
+      {
+        id: "freq",
+        label: "Com que frequência acontece?",
+        shortLabel: "Frequência",
+        options: [opt("Primeira vez"), opt("Às vezes"), opt("Toda semana", "media")],
+      },
+    ],
+    texts: [],
+    severityLegend: {
+      baixa: "Incomoda",
+      media: "Impede de dormir ou circular",
+      alta: "Muito alto ou com bloqueio da via",
+    },
+    alerts: [],
+    descriptionPlaceholder:
+      "Ex.: carro parado na praça com som alto ou aglomeração fechando a rua.",
+  },
 };
 
 const SEV_RANK: Record<Severity, number> = { baixa: 0, media: 1, alta: 2 };

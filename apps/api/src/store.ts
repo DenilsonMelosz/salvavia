@@ -920,6 +920,7 @@ export class PostgresContentStore implements ContentStore {
       alagamento: 0,
       transito: 0,
       infraestrutura: 0,
+      ruido: 0,
     };
     for (const r of catRows) totalsByCategory[r.category] = r.c;
 

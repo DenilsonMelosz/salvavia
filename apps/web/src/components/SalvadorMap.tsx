@@ -19,6 +19,7 @@ import {
   FloodIcon,
   InfraIcon,
   MoonIcon,
+  NoiseIcon,
   PlusIcon,
   SunIcon,
   TrafficIcon,
@@ -68,6 +69,7 @@ const LAYER_OPTIONS: Array<{
   { id: "alagamento", label: "Alagamento", activeBg: "bg-layer-alagamento text-card border-layer-alagamento", Icon: FloodIcon },
   { id: "transito", label: "Trânsito", activeBg: "bg-layer-transito text-card border-layer-transito", Icon: TrafficIcon },
   { id: "infraestrutura", label: "Infra", activeBg: "bg-layer-infra text-card border-layer-infra", Icon: InfraIcon },
+  { id: "ruido", label: "Ruído / Paredão", activeBg: "bg-layer-ruido text-card border-layer-ruido", Icon: NoiseIcon },
 ];
 
 export interface PickedPlaceInfo {
@@ -206,6 +208,7 @@ export function SalvadorMap({
     "alagamento",
     "transito",
     "infraestrutura",
+    "ruido",
   ]);
 
   const reportsQuery = useQuery({
@@ -298,6 +301,7 @@ export function SalvadorMap({
       const cAlagamento = cssVar("--layer-alagamento", "Highlight");
       const cTransito = cssVar("--layer-transito", "Highlight");
       const cInfra = cssVar("--layer-infra", "GrayText");
+      const cRuido = cssVar("--layer-ruido", "Highlight");
       const cOkBg = cssVar("--ok-bg", "Canvas");
       const cAccentInk = cssVar("--accent-ink", "GrayText");
 
@@ -419,7 +423,9 @@ export function SalvadorMap({
         ],
       });
 
+      let mapLoaded = false;
       map.on("load", () => {
+        mapLoaded = true;
         map.addSource("reports-source", {
           type: "geojson",
           data: reportsToGeoJson(reportsQuery.data ?? []),
@@ -441,6 +447,8 @@ export function SalvadorMap({
               cTransito,
               "infraestrutura",
               cInfra,
+              "ruido",
+              cRuido,
               cInk,
             ],
           },
@@ -508,6 +516,7 @@ export function SalvadorMap({
       });
 
       map.on("error", (e) => {
+        if (mapLoaded) return;
         const msg = e?.error?.message ?? "";
         if (msg.includes("fonts/")) return;
         setMapStatus("error");

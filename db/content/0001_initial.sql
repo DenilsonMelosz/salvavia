@@ -5,7 +5,7 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
 
 DO $$ BEGIN
-  CREATE TYPE report_category AS ENUM ('alagamento', 'transito', 'infraestrutura');
+  CREATE TYPE report_category AS ENUM ('alagamento', 'transito', 'infraestrutura', 'ruido');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN

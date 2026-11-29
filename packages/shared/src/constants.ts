@@ -1,4 +1,4 @@
-export const MVP_CATEGORIES = ["alagamento", "transito", "infraestrutura"] as const;
+export const MVP_CATEGORIES = ["alagamento", "transito", "infraestrutura", "ruido"] as const;
 export type ReportCategory = (typeof MVP_CATEGORIES)[number];
 
 export const REPORT_STATUSES = [
@@ -20,6 +20,7 @@ export type AccountRole = (typeof ACCOUNT_ROLES)[number];
 export const CATEGORY_TTL_SECONDS: Record<ReportCategory, number> = {
   transito: 45 * 60,
   alagamento: 3 * 60 * 60,
+  ruido: 3 * 60 * 60,
   infraestrutura: 30 * 24 * 60 * 60,
 };
 
@@ -132,19 +133,45 @@ export interface NeighborhoodPreset {
 
 /** Principais bairros de Salvador para navegação rápida e filtro no mapa. */
 export const SALVADOR_NEIGHBORHOODS: readonly NeighborhoodPreset[] = [
+  { name: "Águas Claras", lat: -12.8936, lng: -38.4314 },
+  { name: "Amaralina", lat: -13.0128, lng: -38.4706 },
   { name: "Barra", lat: -13.0103, lng: -38.5326 },
+  { name: "Boca do Rio", lat: -12.9772, lng: -38.4239 },
   { name: "Brotas", lat: -12.9897, lng: -38.4902 },
   { name: "Cabula", lat: -12.9522, lng: -38.4589 },
   { name: "Cajazeiras", lat: -12.8994, lng: -38.4094 },
   { name: "Caminho das Árvores", lat: -12.9794, lng: -38.4556 },
+  { name: "Campo Grande", lat: -12.9889, lng: -38.5214 },
+  { name: "Castelo Branco", lat: -12.9103, lng: -38.4322 },
   { name: "Centro", lat: -12.9747, lng: -38.5124 },
+  { name: "Costa Azul", lat: -12.9908, lng: -38.4453 },
+  { name: "Federação", lat: -12.9983, lng: -38.5083 },
   { name: "Graça", lat: -12.9994, lng: -38.5236 },
+  { name: "Imbuí", lat: -12.9686, lng: -38.4342 },
+  { name: "Itaigara", lat: -12.9953, lng: -38.4664 },
   { name: "Itapuã", lat: -12.9486, lng: -38.3636 },
+  { name: "Jaguaribe", lat: -12.9567, lng: -38.3939 },
   { name: "Liberdade", lat: -12.9456, lng: -38.4969 },
+  { name: "Mussurunga", lat: -12.9094, lng: -38.3669 },
+  { name: "Narandiba", lat: -12.9564, lng: -38.4422 },
+  { name: "Nazaré", lat: -12.9778, lng: -38.5072 },
   { name: "Ondina", lat: -13.0061, lng: -38.5078 },
+  { name: "Paralela", lat: -12.9442, lng: -38.4197 },
   { name: "Paripe", lat: -12.8289, lng: -38.4728 },
+  { name: "Patamares", lat: -12.9564, lng: -38.4047 },
+  { name: "Pau da Lima", lat: -12.9219, lng: -38.4481 },
+  { name: "Periperi", lat: -12.8686, lng: -38.4775 },
+  { name: "Pernambués", lat: -12.9711, lng: -38.4658 },
+  { name: "Piatã", lat: -12.9519, lng: -38.3814 },
   { name: "Pituba", lat: -13.0014, lng: -38.4567 },
+  { name: "Plataforma", lat: -12.8981, lng: -38.4886 },
+  { name: "Ribeira", lat: -12.9122, lng: -38.4956 },
   { name: "Rio Vermelho", lat: -13.0131, lng: -38.4914 },
+  { name: "São Cristóvão", lat: -12.9144, lng: -38.3536 },
+  { name: "Stiep", lat: -12.9803, lng: -38.4439 },
+  { name: "Sussuarana", lat: -12.9367, lng: -38.4447 },
+  { name: "Trobogy", lat: -12.9225, lng: -38.4044 },
+  { name: "Valéria", lat: -12.8719, lng: -38.4547 },
 ];
 
 /** Subtipos válidos por categoria no MVP (derivados de REPORT_FORMS do protótipo). */
@@ -160,4 +187,5 @@ export const CATEGORY_SUBTYPES: Record<ReportCategory, readonly string[]> = {
   ],
   alagamento: ["rua", "bueiro", "imovel", "deslizamento", "encosta"],
   infraestrutura: ["buraco", "luz", "calcada", "arvore", "fio", "tampa", "esgoto", "lixo"],
+  ruido: ["paredao", "festa", "aglomeracao", "bar", "obra", "fogos", "alarme"],
 };

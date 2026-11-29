@@ -7,7 +7,7 @@ import {
 } from "@salvavia/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiClientError, createReport } from "../lib/api.js";
-import { CrosshairIcon, FloodIcon, InfraIcon, MapIcon, TrafficIcon } from "./Icons.js";
+import { CrosshairIcon, FloodIcon, InfraIcon, MapIcon, NoiseIcon, TrafficIcon } from "./Icons.js";
 import type { PickedPlaceInfo } from "./SalvadorMap.js";
 
 interface ReportFormProps {
@@ -28,6 +28,7 @@ const CATEGORY_CARDS: Array<{
   { id: "alagamento", label: "Alagamento", desc: "Chuva, bueiro, encosta", Icon: FloodIcon },
   { id: "transito", label: "Trânsito", desc: "Acidente, via parada", Icon: TrafficIcon },
   { id: "infraestrutura", label: "Infra", desc: "Buraco, luz, fio caído", Icon: InfraIcon },
+  { id: "ruido", label: "Paredão / Ruído", desc: "Som, festa, aglomeração", Icon: NoiseIcon },
 ];
 
 export function ReportForm({
@@ -128,7 +129,7 @@ export function ReportForm({
       </div>
 
       {/* Cards visuais de categoria */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {CATEGORY_CARDS.map(({ id, label, desc, Icon }) => {
           const active = category === id;
           return (

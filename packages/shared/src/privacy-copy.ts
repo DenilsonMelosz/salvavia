@@ -6,7 +6,7 @@
  */
 
 export const PRIVACY_PROMISE_SHORT =
-  "Ninguém vê quem publicou, nem a nossa equipe no dia a dia. Seu e-mail fica guardado separado do que você publica. Por lei, data, hora e IP de acesso ficam guardados por 6 meses, lacrados, e só saem com ordem judicial.";
+  "Ninguém vê quem publicou, nem a nossa equipe no dia a dia. Seu e-mail fica guardado separado do que você publica. Seguindo a LGPD e o Marco Civil da Internet, data, hora e IP de acesso ficam guardados por 6 meses, lacrados, e só saem com ordem judicial.";
 
 export const PRIVACY_LOGIN_HINT =
   "Pedimos apenas o seu e-mail para enviar um código de 6 dígitos (sem senha). Ele é convertido em uma chave criptográfica e nunca aparece nos relatos ou na moderação.";

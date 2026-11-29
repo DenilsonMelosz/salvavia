@@ -823,6 +823,7 @@ export class InMemoryContentStore implements ContentStore {
       alagamento: 0,
       transito: 0,
       infraestrutura: 0,
+      ruido: 0,
     };
     const bySourceMap = new Map<string, number>();
     const byNeighborhoodMap = new Map<string, number>();
