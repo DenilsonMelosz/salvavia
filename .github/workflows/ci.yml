@@ -18,12 +18,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Lint
         run: pnpm lint
+      - name: Build
+        run: pnpm build
       - name: Typecheck
         run: pnpm typecheck
       - name: Testes
         run: pnpm test
-      - name: Build
-        run: pnpm build
       - name: Protótipo
         run: node scripts/check-prototype.mjs
       - name: Commits assinados (DCO)
