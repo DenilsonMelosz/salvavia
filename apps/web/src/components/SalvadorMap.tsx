@@ -7,7 +7,7 @@ import {
 } from "@salvavia/shared";
 import { useQuery } from "@tanstack/react-query";
 import maplibregl from "maplibre-gl";
-import { Protocol } from "pmtiles";
+import { PMTiles, Protocol, type RangeResponse, type Source } from "pmtiles";
 import { useEffect, useRef, useState } from "react";
 import { fetchPublicReports, type PublicReport } from "../lib/api.js";
 import { isSafeHttpUrl } from "../lib/image-sanitizer.js";
@@ -25,6 +25,39 @@ import {
 } from "./Icons.js";
 
 const PMTILES_URL = import.meta.env.VITE_PMTILES_URL || "/salvador.pmtiles";
+
+/**
+ * Suporta tanto servidores com HTTP 206 Range (R2/dev) quanto ativos estáticos
+ * que respondem 200 OK com o arquivo completo (Cloudflare Workers Static Assets).
+ */
+class HybridRangeSource implements Source {
+  private fullBufferPromise: Promise<ArrayBuffer> | null = null;
+  constructor(private readonly url: string) {}
+
+  getKey(): string {
+    return this.url;
+  }
+
+  async getBytes(offset: number, length: number, signal?: AbortSignal): Promise<RangeResponse> {
+    if (this.fullBufferPromise) {
+      const buf = await this.fullBufferPromise;
+      return { data: buf.slice(offset, offset + length) };
+    }
+    const res = await fetch(this.url, {
+      headers: { Range: `bytes=${offset}-${offset + length - 1}` },
+      ...(signal ? { signal } : {}),
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} ao carregar mapa.`);
+    }
+    if (res.status === 206) {
+      return { data: await res.arrayBuffer() };
+    }
+    this.fullBufferPromise = res.arrayBuffer();
+    const buf = await this.fullBufferPromise;
+    return { data: buf.slice(offset, offset + length) };
+  }
+}
 
 const LAYER_OPTIONS: Array<{
   id: ReportCategory;
@@ -235,6 +268,10 @@ export function SalvadorMap({
     if (!container) return;
 
     const protocol = new Protocol();
+    const resolvedPmtilesUrl = PMTILES_URL.startsWith("http")
+      ? PMTILES_URL
+      : `${window.location.origin}${PMTILES_URL}`;
+    protocol.add(new PMTiles(new HybridRangeSource(resolvedPmtilesUrl)));
     maplibregl.addProtocol("pmtiles", protocol.tile);
 
     let cancelled = false;
@@ -361,7 +398,7 @@ export function SalvadorMap({
           ? {
               salvador: {
                 type: "vector",
-                url: `pmtiles://${PMTILES_URL}`,
+                url: `pmtiles://${resolvedPmtilesUrl}`,
                 attribution: "© colaboradores do OpenStreetMap",
               },
             }
@@ -470,7 +507,9 @@ export function SalvadorMap({
         });
       });
 
-      map.on("error", () => {
+      map.on("error", (e) => {
+        const msg = e?.error?.message ?? "";
+        if (msg.includes("fonts/")) return;
         setMapStatus("error");
       });
 
