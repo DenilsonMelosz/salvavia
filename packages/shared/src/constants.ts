@@ -124,6 +124,29 @@ export const SALVADOR_MAP = {
   ] as const,
 } as const;
 
+export interface NeighborhoodPreset {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+/** Principais bairros de Salvador para navegação rápida e filtro no mapa. */
+export const SALVADOR_NEIGHBORHOODS: readonly NeighborhoodPreset[] = [
+  { name: "Barra", lat: -13.0103, lng: -38.5326 },
+  { name: "Brotas", lat: -12.9897, lng: -38.4902 },
+  { name: "Cabula", lat: -12.9522, lng: -38.4589 },
+  { name: "Cajazeiras", lat: -12.8994, lng: -38.4094 },
+  { name: "Caminho das Árvores", lat: -12.9794, lng: -38.4556 },
+  { name: "Centro", lat: -12.9747, lng: -38.5124 },
+  { name: "Graça", lat: -12.9994, lng: -38.5236 },
+  { name: "Itapuã", lat: -12.9486, lng: -38.3636 },
+  { name: "Liberdade", lat: -12.9456, lng: -38.4969 },
+  { name: "Ondina", lat: -13.0061, lng: -38.5078 },
+  { name: "Paripe", lat: -12.8289, lng: -38.4728 },
+  { name: "Pituba", lat: -13.0014, lng: -38.4567 },
+  { name: "Rio Vermelho", lat: -13.0131, lng: -38.4914 },
+];
+
 /** Subtipos válidos por categoria no MVP (derivados de REPORT_FORMS do protótipo). */
 export const CATEGORY_SUBTYPES: Record<ReportCategory, readonly string[]> = {
   transito: [

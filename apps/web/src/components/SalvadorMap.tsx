@@ -1,4 +1,9 @@
-import { PRIVACY_EMERGENCY_NOTICE, SALVADOR_MAP, type ReportCategory } from "@salvavia/shared";
+import {
+  PRIVACY_EMERGENCY_NOTICE,
+  SALVADOR_MAP,
+  SALVADOR_NEIGHBORHOODS,
+  type ReportCategory,
+} from "@salvavia/shared";
 import { useQuery } from "@tanstack/react-query";
 import maplibregl from "maplibre-gl";
 import { Protocol } from "pmtiles";
@@ -82,6 +87,7 @@ export function SalvadorMap({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [mapStatus, setMapStatus] = useState<"loading" | "pmtiles" | "fallback">("loading");
   const [selectedReport, setSelectedReport] = useState<PublicReport | null>(null);
+  const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>("");
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const [activeLayers, setActiveLayers] = useState<ReportCategory[]>([
     "alagamento",
@@ -117,6 +123,28 @@ export function SalvadorMap({
     setSheetExpanded(false);
     mapRef.current?.flyTo({ center: [r.lng, r.lat], zoom: 15.5, duration: 600 });
   }
+
+  function handleNeighborhoodChange(name: string) {
+    setSelectedNeighborhood(name);
+    if (!name) {
+      mapRef.current?.flyTo({
+        center: [SALVADOR_MAP.center[0], SALVADOR_MAP.center[1]],
+        zoom: SALVADOR_MAP.zoom,
+        duration: 700,
+      });
+      return;
+    }
+    const found = SALVADOR_NEIGHBORHOODS.find((n) => n.name === name);
+    if (found) {
+      mapRef.current?.flyTo({ center: [found.lng, found.lat], zoom: 14.5, duration: 700 });
+    }
+  }
+
+  const visibleReports = (reportsQuery.data ?? []).filter((r) =>
+    selectedNeighborhood
+      ? r.neighborhood?.toLowerCase() === selectedNeighborhood.toLowerCase()
+      : true,
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -315,7 +343,19 @@ export function SalvadorMap({
       <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 md:left-24">
         <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-card px-2.5 py-1.5 shadow-md">
           <span className="font-display text-base font-semibold text-ink px-1.5">SalvaVia</span>
-          <span className="hidden sm:inline text-xs text-muted pr-1">Salvador</span>
+          <select
+            aria-label="Filtrar por bairro de Salvador"
+            value={selectedNeighborhood}
+            onChange={(e) => handleNeighborhoodChange(e.target.value)}
+            className="rounded-full border border-border bg-bg px-2.5 py-1 text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+          >
+            <option value="">Salvador · Todos os bairros</option>
+            {SALVADOR_NEIGHBORHOODS.map((b) => (
+              <option key={b.name} value={b.name}>
+                {b.name}
+              </option>
+            ))}
+          </select>
           <div className="h-4 w-px bg-border mx-0.5 hidden sm:block" />
           {LAYER_OPTIONS.map(({ id, label, activeBg, Icon }) => {
             const active = activeLayers.includes(id);
@@ -441,16 +481,16 @@ export function SalvadorMap({
               <div className="mx-auto mb-1.5 h-1 w-10 rounded-full bg-border md:hidden" />
               <div className="flex items-center gap-2">
                 <span className="font-display text-sm font-semibold text-ink">
-                  Relatos ativos em Salvador
+                  {selectedNeighborhood ? `Relatos em ${selectedNeighborhood}` : "Relatos ativos em Salvador"}
                 </span>
                 <span className="rounded-full bg-accent-bg px-2 py-0.5 text-xs font-semibold text-accent-ink">
-                  {reportsQuery.data?.length ?? 0}
+                  {visibleReports.length}
                 </span>
               </div>
               <p className="text-xs text-muted">
                 {reportsQuery.isLoading
                   ? "Atualizando camadas..."
-                  : reportsQuery.data?.length
+                  : visibleReports.length
                     ? "Toque para ver no mapa"
                     : "Nenhum relato ativo nesta área"}
               </p>
@@ -471,13 +511,13 @@ export function SalvadorMap({
                   Não foi possível carregar os relatos agora.
                 </p>
               )}
-              {reportsQuery.data && reportsQuery.data.length === 0 && (
+              {reportsQuery.data && visibleReports.length === 0 && (
                 <p className="text-xs text-muted">
                   Estado vazio: quando moradores ou fontes oficiais publicarem, os relatos aparecem
                   aqui.
                 </p>
               )}
-              {reportsQuery.data?.map((r) => (
+              {visibleReports.map((r) => (
                 <button
                   key={r.id}
                   type="button"
